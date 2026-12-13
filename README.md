@@ -5,6 +5,8 @@ Kupac odabere školjke i unese podatke, a stranica otvori WhatsApp s gotovom por
 
 Čisti HTML, CSS i JavaScript: nema instalacije ni koraka izgradnje na serveru.
 
+Izradio [Avision Digital](https://avision.digital/).
+
 ## Pokretanje
 
 Pokrenuti lokalni server u ovoj mapi (linkovi na početnu vode na `./`, pa direktno otvaranje datoteke nije dovoljno):
@@ -69,9 +71,9 @@ assets/img/        logo, svijetli logo, logo studija, fotografije, ikone i slika
 
 ## Objavljivanje
 
-Stranica se objavljuje na Vercelu iz grane `main`. Glavna (kanonska) adresa je https://ekofarmajezerac.com, a privremena https://eko-farma-jezerac.vercel.app.
+Stranica se objavljuje na Vercelu iz grane `main` repozitorija [avision-digital/Eko-farma-Jezerac](https://github.com/avision-digital/Eko-farma-Jezerac). Adresa je https://ekofarmajezerac.com; `www` i `http` preusmjeravaju na nju.
 
-Domena je registrovana kod Hostingera. Da bi radila, na Vercelu (Project, Settings, Domains) dodati `ekofarmajezerac.com` i `www.ekofarmajezerac.com`, u Hostingerovom DNS-u upisati zapise koje Vercel tada prikaže, pa na Vercelu podesiti da www i vercel.app adresa preusmjeravaju na `ekofarmajezerac.com`.
+Domena je registrovana kod Hostingera, a DNS vodi na Vercel.
 
 Za promjenu domene: promijeniti `siteUrl` u `js/config.js`, pokrenuti `node scripts/prerender.js` i objaviti.
 
