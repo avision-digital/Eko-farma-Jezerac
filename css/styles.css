@@ -252,9 +252,9 @@ a { color: inherit; }
 .bottom-credit { display: inline-flex; align-items: center; gap: 8px; padding-block: 8px; margin-block: -8px; text-decoration: none; transition: color .2s; }
 .bottom-credit b { padding-bottom: 2px; background: linear-gradient(var(--orange), var(--orange)) left bottom / 0 2px no-repeat; color: var(--forest); font-weight: 700; transition: background-size .3s ease-out; }
 /* Kružić se podiže do vizuelnog centra teksta (sredina između osnovne linije i vrha slova). */
-.bottom-credit-logo { position: relative; top: -.11em; display: grid; flex: none; place-items: center; width: 31px; height: 31px; border-radius: 50%; background: var(--forest); transition: transform .35s cubic-bezier(.3, 1.5, .6, 1); }
-/* Optičko centriranje: puna slova AV su niže od providne spojnice gore, pa se znak malo podiže; puna slova su i lijevo od tačke desno, pa se pomjera malo udesno. */
-.bottom-credit img { width: 19px; height: auto; translate: .7px -.7px; }
+.bottom-credit-logo { position: relative; top: -.11em; display: grid; flex: none; place-items: center; width: 28px; height: 34px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: var(--forest); transition: transform .35s cubic-bezier(.3, 1.5, .6, 1); }
+/* Znak sjedi u širem, donjem dijelu jajeta, a malo je udesno jer su puna slova AV lijevo od svijetle tačke. */
+.bottom-credit img { width: 18px; height: auto; translate: .6px 1.2px; }
 .bottom-credit:hover b, .bottom-credit:focus-visible b { background-size: 100% 2px; }
 .bottom-credit:hover .bottom-credit-logo, .bottom-credit:focus-visible .bottom-credit-logo { transform: rotate(-20deg); }
 .bottom-link { margin-left: 6px; padding-bottom: 2px; background: linear-gradient(var(--orange), var(--orange)) left bottom / 0 2px no-repeat; color: var(--forest); font-weight: 600; text-decoration: none; white-space: nowrap; transition: background-size .3s ease-out; }
