@@ -242,6 +242,7 @@ a { color: inherit; }
 .bottom {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: 4px 24px;
   padding: 22px var(--gutter);
@@ -250,8 +251,9 @@ a { color: inherit; }
 }
 .bottom-credit { display: inline-flex; align-items: center; gap: 8px; padding-block: 8px; margin-block: -8px; text-decoration: none; transition: color .2s; }
 .bottom-credit b { padding-bottom: 2px; background: linear-gradient(var(--orange), var(--orange)) left bottom / 0 2px no-repeat; color: var(--forest); font-weight: 700; transition: background-size .3s ease-out; }
-.bottom-credit-logo { display: grid; flex: none; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--forest); transition: transform .35s cubic-bezier(.3, 1.5, .6, 1); }
-.bottom-credit img { width: 17px; height: auto; }
+/* Kružić se podiže do vizuelnog centra teksta (sredina između osnovne linije i vrha slova). */
+.bottom-credit-logo { position: relative; top: -.11em; display: grid; flex: none; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--forest); transition: transform .35s cubic-bezier(.3, 1.5, .6, 1); }
+.bottom-credit img { width: 21px; height: auto; }
 .bottom-credit:hover b, .bottom-credit:focus-visible b { background-size: 100% 2px; }
 .bottom-credit:hover .bottom-credit-logo, .bottom-credit:focus-visible .bottom-credit-logo { transform: rotate(-20deg); }
 .bottom-link { margin-left: 6px; padding-bottom: 2px; background: linear-gradient(var(--orange), var(--orange)) left bottom / 0 2px no-repeat; color: var(--forest); font-weight: 600; text-decoration: none; white-space: nowrap; transition: background-size .3s ease-out; }
