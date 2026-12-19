@@ -55,7 +55,17 @@ Na dan prelaska, na računaru gdje je baza (treba Microsoft Access ili Access Da
 powershell -ExecutionPolicy Bypass -File scripts\access-izvoz.ps1 -Baza "C:\put\do\financijsko farma bukovica.mdb" -Izlaz "$env:USERPROFILE\Desktop\troskovi.json"
 ```
 
-Zatim u adminu, dio **Uvoz troškova iz Accessa**, odabrati tu datoteku. Prije uvoza admin pokaže broj redova i zbirove, isti kao u podnožju forme u Accessu. Datoteka sadrži podatke kupaca: ne stavljati je u repo i obrisati je nakon uvoza.
+Zatim u adminu, dio **Rezervna kopija troškova**, dugme **Vrati iz kopije** i odabrati tu datoteku. Prije upisa admin pokaže broj redova i zbirove, isti kao u podnožju forme u Accessu. Datoteka sadrži podatke kupaca: ne stavljati je u repo i obrisati je nakon uvoza. Prelazak je urađen 19.12.2026 (4.737 redova, do 18.12.26); od tada se troškovi upisuju samo u CRM.
+
+### Rezervna kopija troškova
+
+Firebase na besplatnom planu ne pravi automatske kopije, zato (`admin/js/kopija.js`):
+
+- **Preuzmi kopiju** (admin, ili podsjetnik na vrhu CRM-a kad je zadnja kopija starija od 7 dana) preuzme `troskovi-kopija-<datum>-<vrijeme>.json`: svi redovi sa svim poljima, broj redova i zbirovi. Vrijeme zadnje kopije je u `troskovi/_meta`, pa podsjetnik važi za sve uređaje.
+- **Preuzmi za Excel**: ista tabela kao u CRM-u (CSV, tačka-zarez, decimalni zarez, UTF-8), s redom Ukupno; otvara se i bez stranice.
+- **Vrati iz kopije**: datoteka se prvo provjeri (svaki red, isti broj redova i zbirovi kao kad je napravljena, inače se odbije), pa potvrda s onim što je sada u CRM-u, pa se preuzme `troskovi-prije-vracanja-….json`, i tek onda se sve upiše odjednom (batch: ili sve, ili ništa). Prima i izvoz iz Accessa.
+
+Kopije čuvati i van računara (USB, e-mail). Za automatske dnevne kopije u samom Firebaseu treba plan Blaze (Firestore, Disaster recovery).
 
 ### Podešavanje Firebasea (jednom)
 

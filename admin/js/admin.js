@@ -9,7 +9,8 @@ import { podaci, probniNacin } from './podaci.js';
 import { prijavaGreska } from './prijava.js';
 import { napraviStatus, napraviPotvrdu } from './ui.js';
 import { pripremiSliku } from './slike.js';
-import { escapeHtml, km, cijeli, prikaziDatum, unesiBroj } from './format.js';
+import { escapeHtml, cijeli, unesiBroj } from './format.js';
+import { preuzmiKopiju, preuzmiExcel, procitajKopiju, opisRedova, danaOd, dana, PODSJETI_DANA } from './kopija.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -136,6 +137,7 @@ p.pratiPrijavu(async (korisnik) => {
     crtajProizvode();
     crtajFotografije();
     stanjeObjave();
+    prikaziKopiju();
     ucitano = true;
     status('');
   } catch (e) {
@@ -403,43 +405,77 @@ $('[data-objavi]').addEventListener('click', async (e) => {
   }
 });
 
-/* ---------- Uvoz troškova iz Accessa ---------- */
+/* ---------- Rezervna kopija troškova ---------- */
 
-const POLJA_UVOZA = ['datum', 'opis', 'uplata', 'isplata', 'bdk', 'dob', 'kol', 'jm', 'cjn', 'nisp', 'tdk', 'iz1', 'iz2', 'iz3', 'iz4', 'pr'];
-$('[data-uvoz]').addEventListener('change', async (e) => {
+async function prikaziKopiju() {
+  const el = $('[data-kopija-info]');
+  try {
+    const m = await p.ucitajMeta();
+    const staro = !m.zadnjaKopija || danaOd(m.zadnjaKopija) >= PODSJETI_DANA;
+    el.textContent = m.zadnjaKopija
+      ? `Zadnja kopija: ${kada(m.zadnjaKopija)}, ${cijeli(m.redova)} redova${staro ? `, prije ${dana(danaOd(m.zadnjaKopija))}. Preuzmite novu.` : '.'}`
+      : 'Kopija još nije preuzeta.';
+    el.classList.toggle('is-warn', staro);
+  } catch (err) {
+    console.error(err);
+    el.textContent = '';
+  }
+}
+
+async function preuzmiIzCrma(btn, fn) {
+  btn.disabled = true;
+  status('Pravim kopiju…');
+  try {
+    const redovi = await p.ucitajTroskove();
+    if (!redovi.length) { status('U CRM-u nema troškova', true); return null; }
+    fn(redovi);
+    status('Kopija preuzeta');
+    return redovi;
+  } catch (err) {
+    console.error(err);
+    status('Kopija nije napravljena, provjerite internet', true);
+    return null;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+$('[data-kopija]').addEventListener('click', async (e) => {
+  let sada;
+  const redovi = await preuzmiIzCrma(e.currentTarget, (r) => { sada = preuzmiKopiju(r); });
+  if (!redovi) return;
+  await p.spremiMeta({ zadnjaKopija: sada.toISOString(), redova: redovi.length }).catch(console.error);
+  prikaziKopiju();
+});
+$('[data-kopija-excel]').addEventListener('click', (e) => preuzmiIzCrma(e.currentTarget, preuzmiExcel));
+
+// Vraćanje: datoteka se prvo provjeri, pa potvrda, pa se preuzme kopija trenutnog stanja, pa tek onda upis.
+$('[data-vrati]').addEventListener('change', async (e) => {
   const inp = e.target;
   const file = inp.files[0];
   inp.value = '';
   if (!file) return;
-  const info = $('[data-uvoz-info]');
-  let podaciUvoza;
+  const info = $('[data-vrati-info]');
+  info.textContent = '';
+  let k;
+  try { k = procitajKopiju(await file.text()); } catch (err) { info.textContent = err.message; return; }
+  let trenutni;
+  try { trenutni = await p.ucitajTroskove(); } catch (err) { console.error(err); info.textContent = 'Troškovi u CRM-u se ne mogu učitati, provjerite internet. Ništa nije promijenjeno.'; return; }
+  const odakle = k.izvor === 'kopija' ? `Kopija od ${kada(k.napravljeno)}` : 'Izvoz iz Accessa';
+  const sazetak = opisRedova(k.redovi);
+  const upozorenje = trenutni.length
+    ? ` U CRM-u je sada ${opisRedova(trenutni)} Sve to će biti zamijenjeno, a prije toga se preuzima kopija trenutnog stanja.`
+    : '';
+  if (!(await potvrdi('Vratiti troškove iz kopije?', `${odakle}: ${sazetak}${upozorenje}`, 'Vrati'))) return;
+  if (trenutni.length) preuzmiKopiju(trenutni, 'troskovi-prije-vracanja');
+  status('Vraćam…');
   try {
-    podaciUvoza = JSON.parse(await file.text());
-    if (!Array.isArray(podaciUvoza.redovi) || !podaciUvoza.redovi.length) throw new Error();
-  } catch {
-    info.textContent = 'Ovo nije datoteka koju pravi scripts/access-izvoz.ps1.';
-    return;
-  }
-  const redovi = podaciUvoza.redovi.map((r, i) => {
-    const red = { id: `r${r.rb ?? i + 1}`, rb: r.rb ?? i + 1 };
-    for (const f of POLJA_UVOZA) red[f] = r[f] ?? null;
-    return red;
-  });
-  const datumi = redovi.map((r) => r.datum).filter(Boolean).sort();
-  const iznos = redovi.reduce((t, r) => t + (r.cjn ?? 0) * (r.kol ?? 0), 0);
-  const placeno = redovi.reduce((t, r) => t + (r.isplata ?? 0), 0);
-  const sazetak = `${cijeli(redovi.length)} redova, od ${prikaziDatum(datumi[0])} do ${prikaziDatum(datumi.at(-1))}. Zbir iznosa ${km(iznos)} KM, plaćeno ${km(placeno)} KM.`;
-  const postojeci = (await p.ucitajTroskove()).length;
-  const upozorenje = postojeci ? ` U CRM-u je sada ${cijeli(postojeci)} redova i svi će biti zamijenjeni.` : '';
-  if (!(await potvrdi('Uvesti troškove iz Accessa?', `${sazetak}${upozorenje}`, 'Uvezi'))) return;
-  status('Uvozim…');
-  try {
-    await p.uvezi(redovi);
-    info.textContent = `Uvezeno: ${sazetak} Isti zbirovi su u podnožju tabele u CRM-u i u Accessu.`;
-    status('Uvoz završen');
+    await p.uvezi(k.redovi);
+    info.textContent = `Vraćeno: ${sazetak} Isti zbirovi su sada u podnožju tabele u CRM-u.`;
+    status('Troškovi vraćeni');
   } catch (err) {
     console.error(err);
-    status('Uvoz nije uspio', true);
-    info.textContent = 'Uvoz nije uspio. Ništa nije promijenjeno, probajte ponovo.';
+    status('Vraćanje nije uspjelo', true);
+    info.textContent = 'Vraćanje nije uspjelo. Ništa nije promijenjeno, probajte ponovo.';
   }
 });

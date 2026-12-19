@@ -4,6 +4,7 @@
  * Troškovi su u Firestoreu grupisani po mjesecima (troskovi/2026-12, troskovi/bez-datuma), a svaki red je
  * polje "redovi.<id>" u dokumentu svog mjeseca. Učitavanje svih ~4.700 redova je tako oko 40 čitanja,
  * a izmjena jednog polja jedan upis, bez čitanja, pa sve staje u besplatni Firebase plan.
+ * Dokument troskovi/_meta (kad je preuzeta zadnja rezervna kopija) nije mjesec i ne sadrži redove.
  *
  * Bez Firebase konfiguracije, na localhostu radi probni način: isti podaci, ali u pregledniku (localStorage).
  */
@@ -44,6 +45,7 @@ async function firebasePozadina() {
       const snimak = await fs.getDocs(fs.collection(db, 'troskovi'));
       const redovi = [];
       snimak.forEach((d) => {
+        if (d.id.startsWith('_')) return;
         for (const [id, r] of Object.entries(d.data().redovi || {})) redovi.push({ ...r, id });
       });
       return redovi;
@@ -58,7 +60,8 @@ async function firebasePozadina() {
       await batch.commit();
     },
     obrisiRed: ({ id, mjesec }) => fs.updateDoc(red(mjesec), { [`redovi.${id}`]: fs.deleteField() }),
-    // Uvoz iz Accessa: svaki mjesec se upisuje cijeli, a mjeseci kojih više nema se brišu.
+    // Vraćanje iz kopije (ili uvoz iz Accessa): svaki mjesec se upisuje cijeli, a mjeseci kojih više nema se brišu.
+    // Sve je jedan upis (batch): ili se upiše sve, ili ništa.
     async uvezi(redovi) {
       const poMjesecu = {};
       for (const r of redovi) {
@@ -67,10 +70,15 @@ async function firebasePozadina() {
       }
       const postojeci = await fs.getDocs(fs.collection(db, 'troskovi'));
       const batch = fs.writeBatch(db);
-      postojeci.forEach((d) => { if (!poMjesecu[d.id]) batch.delete(d.ref); });
+      postojeci.forEach((d) => { if (!poMjesecu[d.id] && !d.id.startsWith('_')) batch.delete(d.ref); });
       for (const [mjesec, mapa] of Object.entries(poMjesecu)) batch.set(red(mjesec), { redovi: mapa });
       await batch.commit();
     },
+    async ucitajMeta() {
+      const d = await fs.getDoc(red('_meta'));
+      return d.exists() ? d.data() : {};
+    },
+    spremiMeta: (m) => fs.setDoc(red('_meta'), m, { merge: true }),
 
     async ucitajSadrzaj() {
       const d = await fs.getDoc(fs.doc(db, 'sadrzaj', 'stranica'));
@@ -105,6 +113,8 @@ function probnaPozadina() {
     async spremiRed(r) { const sve = citaj('troskovi', {}); const { id, ...p } = r; sve[id] = p; pisi('troskovi', sve); await pauza(); },
     async obrisiRed({ id }) { const sve = citaj('troskovi', {}); delete sve[id]; pisi('troskovi', sve); await pauza(); },
     async uvezi(redovi) { const sve = {}; for (const { id, ...p } of redovi) sve[id] = p; pisi('troskovi', sve); },
+    async ucitajMeta() { return citaj('meta', {}); },
+    async spremiMeta(m) { pisi('meta', { ...citaj('meta', {}), ...m }); },
     async ucitajSadrzaj() { return citaj('sadrzaj', null); },
     async spremiSadrzaj(s) { pisi('sadrzaj', s); },
     async ucitajFotografije() { return citaj('fotografije', []); },

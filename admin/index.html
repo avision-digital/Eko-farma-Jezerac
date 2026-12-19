@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Admin | Eko farma "Jezerac"</title>
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png?v=3">
-  <link rel="stylesheet" href="/admin/admin.css?v=1">
+  <link rel="stylesheet" href="/admin/admin.css?v=2">
 </head>
 <body>
   <main class="login" data-login hidden>
@@ -111,11 +111,18 @@
         <div class="photo-grid" data-foto-galerija></div>
       </section>
 
-      <section class="card" aria-labelledby="h-uvoz">
-        <h2 id="h-uvoz">Uvoz troškova iz Accessa</h2>
-        <p class="sub">Jednom, na dan prelaska. Datoteku pravi skripta <code>scripts/access-izvoz.ps1</code>. Uvoz zamjenjuje sve troškove u CRM-u.</p>
-        <label class="btn btn-ghost file-btn">Odaberi troskovi.json<input type="file" accept="application/json,.json" data-uvoz hidden></label>
-        <p class="sub" data-uvoz-info></p>
+      <section class="card" aria-labelledby="h-kopija">
+        <h2 id="h-kopija">Rezervna kopija troškova</h2>
+        <p class="sub">Svi troškovi iz CRM-a u jednoj datoteci. Preuzmite je bar jednom sedmično i sačuvajte i van ovog računara (USB, e-mail sebi). Iz nje se CRM vraća tačno kakav je bio.</p>
+        <div class="btn-row">
+          <button class="btn" type="button" data-kopija>Preuzmi kopiju</button>
+          <button class="btn btn-ghost" type="button" data-kopija-excel>Preuzmi za Excel</button>
+        </div>
+        <p class="sub" data-kopija-info></p>
+        <h3>Vraćanje iz kopije</h3>
+        <p class="sub">Samo ako su troškovi izgubljeni ili greškom obrisani. Sve u CRM-u se zamijeni sadržajem datoteke, a prije toga se sama preuzme kopija trenutnog stanja. Prima i izvoz iz Accessa (<code>scripts/access-izvoz.ps1</code>).</p>
+        <label class="btn btn-ghost file-btn">Vrati iz kopije<input type="file" accept="application/json,.json" data-vrati hidden></label>
+        <p class="sub" data-vrati-info></p>
       </section>
     </div>
   </div>
@@ -130,6 +137,6 @@
   </dialog>
 
   <script src="/js/config.js"></script>
-  <script type="module" src="/admin/js/admin.js?v=3"></script>
+  <script type="module" src="/admin/js/admin.js?v=4"></script>
 </body>
 </html>

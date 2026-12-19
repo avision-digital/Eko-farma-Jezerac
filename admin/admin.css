@@ -108,6 +108,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .g-head .g-cell { padding: 3px; font-size: .74rem; }
   .g-filter input { padding: 2px 4px; font-size: .78rem; }
 }
+.podsjetnik { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; margin: 0; padding: 6px 20px; border-bottom: 1px solid var(--line); background: #fbe3c6; color: var(--ink); font-size: .9rem; font-weight: 600; }
+.podsjetnik[hidden] { display: none; }
+.podsjetnik button { min-height: 32px; padding: 3px 16px; border: 0; border-radius: 999px; background: var(--forest); color: var(--white); font: inherit; font-weight: 700; cursor: pointer; transition: background-color .18s, color .18s; }
+.podsjetnik button:hover { background: var(--orange); color: var(--ink); }
+.podsjetnik button:disabled { opacity: .6; cursor: progress; }
 .sheet-info kbd { padding: 0 5px; border: 1px solid var(--line); border-radius: 5px; background: var(--white); font: inherit; font-size: .78rem; }
 
 /* Padajuća lista za opis, konto, dobavljača i način isplate (kao combo u Accessu) */
@@ -182,6 +187,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .card .field { margin-top: 12px; }
 .card textarea.input { min-height: 0; resize: vertical; line-height: 1.5; }
 .card > .btn { margin-top: 14px; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.card .sub.is-warn { color: #a34e00; font-weight: 700; }
 .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 14px; }
 .form-row-5 { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
 .input.is-error { border-color: var(--error); background: #fdf1ec; }

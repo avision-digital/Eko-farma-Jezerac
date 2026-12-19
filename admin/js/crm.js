@@ -4,6 +4,7 @@ import { napraviTabelu } from './tabela.js';
 import { napraviPregled } from './pregled.js';
 import { prijavaGreska } from './prijava.js';
 import { napraviStatus, napraviPotvrdu } from './ui.js';
+import { preuzmiKopiju, danaOd, dana, PODSJETI_DANA } from './kopija.js';
 
 const $ = (s) => document.querySelector(s);
 const status = napraviStatus($('[data-status]'));
@@ -41,6 +42,7 @@ p.pratiPrijavu(async (korisnik) => {
     tabela.postavi(await p.ucitajTroskove());
     ucitano = true;
     status('');
+    podsjetnik();
   } catch (e) {
     console.error(e);
     status('Učitavanje nije uspjelo', true);
@@ -65,3 +67,36 @@ document.querySelectorAll('[data-tab]').forEach((t) => t.addEventListener('click
   if (t.dataset.tab === 'pregled') pregled.crtaj();
   else tabela.fokus();
 }));
+
+/* Podsjetnik za rezervnu kopiju: kad zadnja kopija (s bilo kojeg uređaja) ima 7 ili više dana. */
+async function podsjetnik() {
+  const el = $('[data-podsjetnik]');
+  let m;
+  try { m = await p.ucitajMeta(); } catch { return; }
+  const n = m.zadnjaKopija ? danaOd(m.zadnjaKopija) : null;
+  const treba = tabela.redovi().length > 0 && (n === null || n >= PODSJETI_DANA);
+  el.hidden = !treba;
+  if (treba) {
+    $('[data-podsjetnik-tekst]').textContent = n === null
+      ? 'Rezervna kopija troškova još nije preuzeta.'
+      : `Zadnja rezervna kopija troškova je od prije ${dana(n)}.`;
+  }
+}
+$('[data-podsjetnik-preuzmi]').addEventListener('click', async (e) => {
+  const btn = e.currentTarget;
+  tabela.potvrdiPolje();
+  btn.disabled = true;
+  status('Pravim kopiju…');
+  try {
+    const redovi = await p.ucitajTroskove();
+    const sada = preuzmiKopiju(redovi);
+    await p.spremiMeta({ zadnjaKopija: sada.toISOString(), redova: redovi.length });
+    status('Kopija preuzeta');
+    $('[data-podsjetnik]').hidden = true;
+  } catch (err) {
+    console.error(err);
+    status('Kopija nije napravljena, provjerite internet', true);
+  } finally {
+    btn.disabled = false;
+  }
+});
