@@ -51,8 +51,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .login { display: grid; place-items: center; min-height: 100vh; padding: 20px; }
 .login-card { width: min(380px, 100%); padding: 28px; border-radius: 22px; background: var(--white); box-shadow: 0 16px 44px rgb(28 71 39 / .12); }
-.login-card img { display: block; height: 64px; margin-bottom: 14px; }
-.login-card h1 { font-size: 1.7rem; }
+.login-card img { display: block; width: auto; height: 78px; margin: 0 auto 18px; }
+.login-card h1 { font-size: 1.7rem; text-align: center; }
+.login-card h1 + p { text-align: center; }
 .login-card p { margin-top: 6px; color: var(--grey); }
 .field { display: grid; gap: 4px; margin-top: 14px; }
 .field label { font-weight: 600; }
@@ -71,7 +72,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .sheet { display: flex; flex-direction: column; height: calc(100vh - 56px); }
 .grid-wrap { position: relative; flex: 1; overflow: auto; background: var(--white); }
-.grid { position: relative; min-width: max-content; }
+.grid { --skala: 1; position: relative; width: 100%; }
 .g-row { display: grid; grid-template-columns: var(--cols); height: var(--row); }
 .g-head { position: sticky; top: 0; z-index: 3; background: var(--beige); box-shadow: 0 1px 0 var(--line); }
 .g-head .g-row { height: auto; }
@@ -83,7 +84,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .g-body { position: relative; }
 .g-body .g-row { position: absolute; left: 0; right: 0; }
 .g-body .g-row.odd .g-cell { background: #fbf8f2; }
-.g-cell { position: relative; overflow: hidden; padding: 0 6px; border-right: 1px solid #efe6d4; border-bottom: 1px solid #efe6d4; font-size: .9rem; line-height: var(--row); white-space: nowrap; text-overflow: ellipsis; background: var(--white); cursor: text; }
+.g-cell { position: relative; overflow: hidden; padding: 0 5px; border-right: 1px solid #efe6d4; border-bottom: 1px solid #efe6d4; font-size: .9rem; line-height: var(--row); white-space: nowrap; text-overflow: ellipsis; background: var(--white); cursor: text; }
 .g-cell.num { text-align: right; font-variant-numeric: tabular-nums; }
 .g-cell.calc { background: #f6f2e8 !important; color: var(--grey); cursor: default; }
 .g-cell.sel { width: 22px; padding: 0; background: var(--beige) !important; color: var(--grey); text-align: center; font-size: .75rem; cursor: pointer; user-select: none; }
@@ -99,6 +100,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .g-foot { position: sticky; bottom: 0; z-index: 3; background: var(--mint); box-shadow: 0 -1px 0 var(--line); }
 .g-foot .g-cell { background: var(--mint) !important; color: var(--forest); font-weight: 700; cursor: default; }
 .sheet-info { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 6px 20px; background: var(--paper); color: var(--grey); font-size: .82rem; }
+/* Laptopi ispod 1260px: sitnija slova i uže kolone, da tabela i dalje stane bez horizontalnog skrola. */
+@media (max-width: 1259px) {
+  .grid { --skala: .87; }
+  .g-cell, .g-cell .editor { font-size: .8rem; }
+  .g-cell { padding: 0 3px; }
+  .g-head .g-cell { padding: 3px; font-size: .74rem; }
+  .g-filter input { padding: 2px 4px; font-size: .78rem; }
+}
 .sheet-info kbd { padding: 0 5px; border: 1px solid var(--line); border-radius: 5px; background: var(--white); font: inherit; font-size: .78rem; }
 
 /* Padajuća lista za opis, konto, dobavljača i način isplate (kao combo u Accessu) */

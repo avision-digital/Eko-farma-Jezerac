@@ -13,22 +13,23 @@ const sub = (a, b) => (a == null || b == null ? null : a - b);
 
 // Kolone tačno redom kao u Accessu (po položaju na formi), s istim formatima.
 export const KOLONE = [
-  { k: 'datum', naslov: 'Datum', w: 82, tip: 'datum' },
-  { k: 'bdk', naslov: 'Broj r/n', w: 150, tip: 'tekst', max: 50 },
-  { k: 'opis', naslov: 'Opis', w: 190, tip: 'combo', max: 200 },
-  { k: 'pr', naslov: 'PR', w: 48, tip: 'tekst', max: 5 },
-  { k: 'kol', naslov: 'Količina', w: 76, tip: 'broj', prikaz: broj },
-  { k: 'jm', naslov: 'JM', w: 54, tip: 'tekst', max: 50 },
-  { k: 'cjn', naslov: 'Cijena', w: 80, tip: 'broj', prikaz: fiksno },
-  { k: 'iznos', naslov: 'Iznos', w: 90, tip: 'racun', racun: (r) => mul(r.cjn, r.kol), prikaz: fiksno, zbir: true },
-  { k: 'isplata', naslov: 'Plaćeno', w: 90, tip: 'broj', prikaz: fiksno, zbir: true },
-  { k: 'nije', naslov: 'Nije plaćeno', w: 96, tip: 'racun', racun: (r) => sub(mul(r.cjn, r.kol), r.isplata), prikaz: fiksno, zbir: true },
-  { k: 'tdk', naslov: 'Konto', w: 150, tip: 'combo', max: 50 },
-  { k: 'dob', naslov: 'Dobavljač', w: 190, tip: 'combo', max: 50 },
-  { k: 'nisp', naslov: 'Način isplate', w: 120, tip: 'combo', max: 50 },
-  { k: 'iz1', naslov: 'Iz pazara', w: 86, tip: 'broj', prikaz: fiksno, zbir: true },
-  { k: 'iz2', naslov: 'Iz kredita', w: 86, tip: 'broj', prikaz: fiksno, zbir: true },
-  { k: 'iz3', naslov: 'Iz zajma', w: 86, tip: 'broj', prikaz: fiksno, zbir: true },
+  // w = udio u širini ekrana, min = najmanja širina u px (da stanu datum i zbirovi u podnožju).
+  { k: 'datum', naslov: 'Datum', w: 82, min: 72, tip: 'datum' },
+  { k: 'bdk', naslov: 'Broj r/n', w: 130, min: 70, tip: 'tekst', max: 50 },
+  { k: 'opis', naslov: 'Opis', w: 190, min: 100, tip: 'combo', max: 200 },
+  { k: 'pr', naslov: 'PR', w: 40, min: 36, tip: 'tekst', max: 5 },
+  { k: 'kol', naslov: 'Količina', w: 66, min: 62, tip: 'broj', prikaz: broj },
+  { k: 'jm', naslov: 'JM', w: 46, min: 40, tip: 'tekst', max: 50 },
+  { k: 'cjn', naslov: 'Cijena', w: 72, min: 60, tip: 'broj', prikaz: fiksno },
+  { k: 'iznos', naslov: 'Iznos', w: 86, min: 90, tip: 'racun', racun: (r) => mul(r.cjn, r.kol), prikaz: fiksno, zbir: true },
+  { k: 'isplata', naslov: 'Plaćeno', w: 86, min: 90, tip: 'broj', prikaz: fiksno, zbir: true },
+  { k: 'nije', naslov: 'Nije plaćeno', w: 86, min: 86, tip: 'racun', racun: (r) => sub(mul(r.cjn, r.kol), r.isplata), prikaz: fiksno, zbir: true },
+  { k: 'tdk', naslov: 'Konto', w: 130, min: 84, tip: 'combo', max: 50 },
+  { k: 'dob', naslov: 'Dobavljač', w: 180, min: 96, tip: 'combo', max: 50 },
+  { k: 'nisp', naslov: 'Način isplate', w: 104, min: 72, tip: 'combo', max: 50 },
+  { k: 'iz1', naslov: 'Iz pazara', w: 84, min: 88, tip: 'broj', prikaz: fiksno, zbir: true },
+  { k: 'iz2', naslov: 'Iz kredita', w: 84, min: 80, tip: 'broj', prikaz: fiksno, zbir: true },
+  { k: 'iz3', naslov: 'Iz zajma', w: 84, min: 80, tip: 'broj', prikaz: fiksno, zbir: true },
 ];
 const UREDIVE = KOLONE.map((c, i) => (c.tip === 'racun' ? -1 : i)).filter((i) => i >= 0);
 const vrijednost = (r, c) => (c.racun ? c.racun(r) : r[c.k]);
@@ -159,8 +160,11 @@ export function napraviTabelu({ grid, wrap, pozadina, status, potvrdi, brojac })
   let pomjeram = false;
   let cekaju = 0;
 
-  const cols = `22px ${KOLONE.map((c) => `${c.w}px`).join(' ')}`;
+  // Kolone popune širinu ekrana, bez horizontalnog skrola; skrol se pojavi tek ispod zbira najmanjih širina.
+  // --skala (admin.css) smanji najmanje širine na manjim ekranima, zajedno sa slovima.
+  const cols = `22px ${KOLONE.map((c) => `minmax(calc(${c.min}px * var(--skala)), ${c.w}fr)`).join(' ')}`;
   grid.style.setProperty('--cols', cols);
+  grid.style.minWidth = `calc(22px + ${KOLONE.reduce((s, c) => s + c.min, 0)}px * var(--skala))`;
   grid.innerHTML = `
     <div class="g-head" role="rowgroup">
       <div class="g-row" role="row"><div class="g-cell sel"></div>${KOLONE.map((c) => `<div class="g-cell ${c.tip === 'broj' || c.tip === 'racun' ? 'num' : ''}" role="columnheader">${c.naslov}</div>`).join('')}</div>
