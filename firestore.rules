@@ -1,11 +1,11 @@
 rules_version = '2';
 
 // Pravila za Firestore (Firebase konzola, Firestore Database, Rules).
-// Umjesto VLASNIK_UID upisati UID vlasnikovog naloga (Authentication, Users), isti kao u admin/js/firebase-config.js.
+// UID je vlasnikov nalog (Authentication, Users), isti kao vlasnikUid u admin/js/firebase-config.js.
 service cloud.firestore {
   match /databases/{database}/documents {
     function vlasnik() {
-      return request.auth != null && request.auth.uid == 'VLASNIK_UID';
+      return request.auth != null && request.auth.uid == 'QaxyYUzyhZMODHbP80l6q0MPgbZ2';
     }
 
     // Troškovi (CRM): samo vlasnik, i za čitanje i za pisanje.

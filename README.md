@@ -61,7 +61,7 @@ Zatim u adminu, dio **Uvoz troškova iz Accessa**, odabrati tu datoteku. Prije u
 
 1. Na https://console.firebase.google.com napraviti projekat (Analytics nije potreban).
 2. **Authentication**: uključiti **Email/Password**, dodati korisnika vlasnika (e-mail i lozinku bira vlasnik), a u **Settings, User actions** isključiti pravljenje novih naloga.
-3. **Firestore Database**: napraviti bazu (lokacija `eur3` ili `europe-west`), u **Rules** zalijepiti `firestore.rules` s UID-om vlasnika umjesto `VLASNIK_UID`.
+3. **Firestore Database**: napraviti bazu (lokacija `eur3` ili `europe-west`), u **Rules** zalijepiti cijeli `firestore.rules` (u njemu je UID vlasnika) i kliknuti **Publish**.
 4. **Project settings, Your apps**: dodati Web app i njenu konfiguraciju, plus UID vlasnika, upisati u `admin/js/firebase-config.js`. Ovo nisu tajni podaci, podatke štite pravila.
 5. Na Vercelu: **Settings, Git, Deploy Hooks** napraviti hook za granu `main`, a njegovu adresu dodati u **Settings, Environment Variables** kao `DEPLOY_HOOK_URL`. Ovu adresu ne objavljivati.
 
