@@ -58,7 +58,8 @@ module.exports = async (req, res) => {
   }
   const { projectId, vlasnikUid } = konfiguracija();
   const hook = process.env.DEPLOY_HOOK_URL;
-  if (!projectId || !vlasnikUid || !hook) return res.status(500).json({ greska: 'Objava još nije podešena (Firebase ili DEPLOY_HOOK_URL).' });
+  const fali = [!projectId && 'projectId', !vlasnikUid && 'vlasnikUid', !hook && 'DEPLOY_HOOK_URL na Vercelu'].filter(Boolean);
+  if (fali.length) return res.status(500).json({ greska: `Objava još nije podešena, nedostaje: ${fali.join(', ')}.` });
 
   const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
   let korisnik;
