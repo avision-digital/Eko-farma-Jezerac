@@ -259,6 +259,9 @@ a { color: inherit; }
 .bottom-credit:hover .bottom-credit-logo, .bottom-credit:focus-visible .bottom-credit-logo { transform: rotate(-20deg); }
 .bottom-link { margin-left: 6px; padding-bottom: 2px; background: linear-gradient(var(--orange), var(--orange)) left bottom / 0 2px no-repeat; color: var(--forest); font-weight: 600; text-decoration: none; white-space: nowrap; transition: background-size .3s ease-out; }
 .bottom-link:hover, .bottom-link:focus-visible { background-size: 100% 2px; }
+/* Ulaz u admin: malo dugme, ne odvlači pažnju kupcima. */
+.bottom-admin { display: inline-flex; align-items: center; min-height: 28px; margin-left: 10px; padding: 0 12px; border: 1.5px solid var(--line, #ddd0b6); border-radius: 999px; color: var(--grey); font-size: .85rem; font-weight: 700; text-decoration: none; vertical-align: 1px; transition: background-color .18s, border-color .18s, color .18s; }
+.bottom-admin:hover, .bottom-admin:focus-visible { border-color: var(--forest); background: var(--forest); color: var(--white, #fff); }
 
 /* ---------- Politika privatnosti ---------- */
 

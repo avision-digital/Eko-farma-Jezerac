@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="bs-Latn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Admin | Eko farma "Jezerac"</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png?v=3">
+  <link rel="stylesheet" href="/admin/admin.css?v=1">
+</head>
+<body>
+  <main class="login" data-login hidden>
+    <form class="login-card" data-login-form>
+      <img src="/assets/img/logo-320.webp" alt="Eko farma Jezerac" width="320" height="177">
+      <h1>Admin</h1>
+      <p>Prijavite se nalogom vlasnika.</p>
+      <div class="field"><label for="email">E-mail</label><input class="input" id="email" type="email" autocomplete="username" required></div>
+      <div class="field"><label for="lozinka">Lozinka</label><input class="input" id="lozinka" type="password" autocomplete="current-password" required></div>
+      <button class="btn btn-wide" type="submit">Prijava</button>
+      <p class="form-error" role="alert" data-login-error></p>
+      <p class="note" data-proba-note hidden>Probni način: Firebase još nije podešen, podaci se čuvaju samo u ovom pregledniku. Upišite bilo koji e-mail i lozinku.</p>
+    </form>
+  </main>
+
+  <div data-app hidden>
+    <header class="bar">
+      <a class="bar-logo" href="/"><img src="/assets/img/logo-svijetli-320.webp" alt="" width="320" height="177">Admin <small data-proba hidden>proba</small></a>
+      <div class="bar-right">
+        <span class="status" role="status" data-status></span>
+        <a class="link-btn" href="/" target="_blank" rel="noopener">Stranica</a>
+        <span class="who" data-who></span>
+        <button class="link-btn" type="button" data-odjava>Odjava</button>
+      </div>
+    </header>
+
+    <div class="admin">
+      <section class="admin-top">
+        <div>
+          <h1>Uređivanje stranice</h1>
+          <p class="sub" data-objava-stanje>Promjene se spremaju same. Na stranici se pojave kad pritisnete „Objavi”.</p>
+        </div>
+        <div class="admin-actions">
+          <a class="btn btn-orange btn-big" href="/admin/crm.html">CRM: troškovi i pregled</a>
+          <button class="btn btn-big" type="button" data-objavi>Objavi na stranici</button>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="h-webshop">
+        <h2 id="h-webshop">Webshop: školjke i cijene</h2>
+        <p class="sub">Redoslijed u tabeli je redoslijed na stranici. Oznaka je kratki natpis na kartici (Mala, S, M…).</p>
+        <div class="table-scroll"><table class="table edit-table" data-proizvodi>
+          <thead><tr><th>Naziv</th><th>Oznaka</th><th>Opis</th><th class="num">Broj jaja</th><th class="num">Cijena (KM)</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table></div>
+        <button class="btn btn-ghost" type="button" data-dodaj-proizvod>Dodaj školjku</button>
+      </section>
+
+      <section class="card" aria-labelledby="h-narudzbe">
+        <h2 id="h-narudzbe">Narudžbe</h2>
+        <div class="form-row">
+          <div class="field"><label for="f-whatsapp">WhatsApp broj za narudžbe</label><input class="input" id="f-whatsapp" data-polje="narudzbe.whatsapp" inputmode="tel" placeholder="061 366 168"></div>
+          <div class="field"><label for="f-od">Dostava od (sat)</label><input class="input" id="f-od" data-polje="narudzbe.dostavaOd" inputmode="numeric"></div>
+          <div class="field"><label for="f-do">Dostava do (sat)</label><input class="input" id="f-do" data-polje="narudzbe.dostavaDo" inputmode="numeric"></div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="h-tekstovi">
+        <h2 id="h-tekstovi">Tekstovi</h2>
+        <h3>Naslovni dio</h3>
+        <div class="form-row">
+          <div class="field"><label for="t1">Naslov, početak</label><input class="input" id="t1" data-polje="hero.prije"></div>
+          <div class="field"><label for="t2">Naslov, narandžasta riječ</label><input class="input" id="t2" data-polje="hero.naglasak"></div>
+          <div class="field"><label for="t3">Naslov, drugi red</label><input class="input" id="t3" data-polje="hero.poslije"></div>
+        </div>
+        <div class="field"><label for="t4">Tekst ispod naslova</label><textarea class="input" id="t4" rows="2" data-polje="hero.tekst"></textarea></div>
+        <h3>O nama</h3>
+        <div class="form-row">
+          <div class="field"><label for="t5">Naslov, narandžasti dio</label><input class="input" id="t5" data-polje="oNama.naglasak"></div>
+          <div class="field"><label for="t6">Naslov, nastavak</label><input class="input" id="t6" data-polje="oNama.naslov"></div>
+        </div>
+        <div class="field"><label for="t7">Tekst</label><textarea class="input" id="t7" rows="4" data-polje="oNama.tekst"></textarea></div>
+        <h3>Pokretna traka</h3>
+        <div class="form-row form-row-5">
+          <div class="field"><label for="tr0">1.</label><input class="input" id="tr0" data-polje="traka.0"></div>
+          <div class="field"><label for="tr1">2.</label><input class="input" id="tr1" data-polje="traka.1"></div>
+          <div class="field"><label for="tr2">3.</label><input class="input" id="tr2" data-polje="traka.2"></div>
+          <div class="field"><label for="tr3">4.</label><input class="input" id="tr3" data-polje="traka.3"></div>
+          <div class="field"><label for="tr4">5.</label><input class="input" id="tr4" data-polje="traka.4"></div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="h-kontakt">
+        <h2 id="h-kontakt">Kontakt</h2>
+        <div class="field"><label for="k0">Uvodni tekst</label><input class="input" id="k0" data-polje="kontakt.uvod"></div>
+        <div class="form-row">
+          <div class="field"><label for="k1">Telefon 1 (glavni)</label><input class="input" id="k1" data-polje="kontakt.telefon1" inputmode="tel"></div>
+          <div class="field"><label for="k2">Telefon 2</label><input class="input" id="k2" data-polje="kontakt.telefon2" inputmode="tel"></div>
+          <div class="field"><label for="k3">E-mail</label><input class="input" id="k3" data-polje="kontakt.email" type="email"></div>
+        </div>
+        <div class="form-row">
+          <div class="field"><label for="k4">Adresa</label><input class="input" id="k4" data-polje="kontakt.adresa"></div>
+          <div class="field"><label for="k5">Facebook stranica</label><input class="input" id="k5" data-polje="kontakt.facebook" type="url"></div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="h-foto">
+        <h2 id="h-foto">Fotografije</h2>
+        <p class="sub">Kliknite fotografiju da je zamijenite. Nova se sama izreže na isti oblik i smanji za web, pa raspored stranice ostaje isti.</p>
+        <div class="photo-grid" data-foto-glavne></div>
+        <h3>Galerija</h3>
+        <div class="photo-grid" data-foto-galerija></div>
+      </section>
+
+      <section class="card" aria-labelledby="h-uvoz">
+        <h2 id="h-uvoz">Uvoz troškova iz Accessa</h2>
+        <p class="sub">Jednom, na dan prelaska. Datoteku pravi skripta <code>scripts/access-izvoz.ps1</code>. Uvoz zamjenjuje sve troškove u CRM-u.</p>
+        <label class="btn btn-ghost file-btn">Odaberi troskovi.json<input type="file" accept="application/json,.json" data-uvoz hidden></label>
+        <p class="sub" data-uvoz-info></p>
+      </section>
+    </div>
+  </div>
+
+  <dialog class="dialog" data-confirm>
+    <h2 data-confirm-title></h2>
+    <p data-confirm-text></p>
+    <div class="dialog-actions">
+      <button class="btn btn-ghost" type="button" data-confirm-no>Ne</button>
+      <button class="btn" type="button" data-confirm-yes>Da</button>
+    </div>
+  </dialog>
+
+  <script src="/js/config.js"></script>
+  <script type="module" src="/admin/js/admin.js?v=1"></script>
+</body>
+</html>

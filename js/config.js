@@ -11,6 +11,13 @@ window.FARMA = {
   whatsapp: '38761366168',
   email: 'ekofarma.jezerac@gmail.com',
 
+  // Kontakt sekcija, webshop, politika privatnosti i JSON-LD. Na objavljenoj stranici ovo upisuje admin.
+  kontakt: {
+    telefoni: ['061 366 168', '061 278 300'],
+    adresa: 'Velika Bukovica bb, Travnik',
+    facebook: 'https://www.facebook.com/p/Eko-farma-Jezerac-61575950756251/',
+  },
+
   // Sati koji se nude u polju "Vrijeme dostave".
   deliveryHours: { from: 7, to: 23 },
 

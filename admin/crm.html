@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="bs-Latn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>CRM | Eko farma "Jezerac"</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png?v=3">
+  <link rel="stylesheet" href="/admin/admin.css?v=1">
+</head>
+<body>
+  <!-- Prijava -->
+  <main class="login" data-login hidden>
+    <form class="login-card" data-login-form>
+      <img src="/assets/img/logo-320.webp" alt="Eko farma Jezerac" width="320" height="177">
+      <h1>CRM</h1>
+      <p>Prijavite se nalogom vlasnika.</p>
+      <div class="field"><label for="email">E-mail</label><input class="input" id="email" type="email" autocomplete="username" required></div>
+      <div class="field"><label for="lozinka">Lozinka</label><input class="input" id="lozinka" type="password" autocomplete="current-password" required></div>
+      <button class="btn btn-wide" type="submit">Prijava</button>
+      <p class="form-error" role="alert" data-login-error></p>
+      <p class="note" data-proba-note hidden>Probni način: Firebase još nije podešen, podaci se čuvaju samo u ovom pregledniku. Upišite bilo koji e-mail i lozinku.</p>
+    </form>
+  </main>
+
+  <!-- Aplikacija -->
+  <div data-app hidden>
+    <header class="bar">
+      <a class="bar-logo" href="/admin/"><img src="/assets/img/logo-svijetli-320.webp" alt="" width="320" height="177">CRM <small data-proba hidden>proba</small></a>
+      <nav class="tabs" role="tablist" aria-label="CRM">
+        <button class="tab" role="tab" type="button" aria-selected="true" aria-controls="troskovi" id="tab-troskovi" data-tab="troskovi">Troškovi</button>
+        <button class="tab" role="tab" type="button" aria-selected="false" aria-controls="pregled" id="tab-pregled" data-tab="pregled">Pregled</button>
+      </nav>
+      <div class="bar-right">
+        <span class="status" role="status" data-status></span>
+        <a class="link-btn" href="/admin/">Admin</a>
+        <span class="who" data-who></span>
+        <button class="link-btn" type="button" data-odjava>Odjava</button>
+      </div>
+    </header>
+
+    <section class="sheet" id="troskovi" role="tabpanel" aria-labelledby="tab-troskovi" data-panel="troskovi">
+      <div class="grid-wrap" data-grid-wrap>
+        <div class="grid" data-grid role="grid" aria-label="Troškovi" aria-rowcount="0"></div>
+      </div>
+      <p class="sheet-info">
+        <span><kbd>Tab</kbd> / <kbd>Enter</kbd> sljedeće polje</span>
+        <span><kbd>↑</kbd> <kbd>↓</kbd> red gore, dole</span>
+        <span><kbd>Ctrl</kbd>+<kbd>'</kbd> vrijednost iz reda iznad</span>
+        <span><kbd>Ctrl</kbd>+<kbd>;</kbd> današnji datum</span>
+        <span><kbd>Alt</kbd>+<kbd>↓</kbd> lista</span>
+        <span><kbd>Esc</kbd> poništi polje</span>
+        <span>Brisanje: klik na sivu kolonu lijevo, pa <kbd>Delete</kbd></span>
+        <span data-count></span>
+      </p>
+    </section>
+
+    <section id="pregled" role="tabpanel" aria-labelledby="tab-pregled" data-panel="pregled" hidden>
+      <div class="pregled" data-pregled></div>
+    </section>
+  </div>
+
+  <dialog class="dialog" data-confirm>
+    <h2 data-confirm-title>Brisanje</h2>
+    <p data-confirm-text></p>
+    <div class="dialog-actions">
+      <button class="btn btn-ghost" type="button" value="ne" data-confirm-no>Ne</button>
+      <button class="btn" type="button" value="da" data-confirm-yes>Da</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="/admin/js/crm.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+dist/
+.vercel/
+# Izvoz iz Accessa sadrži podatke kupaca: nikad u repo.
+troskovi*.json

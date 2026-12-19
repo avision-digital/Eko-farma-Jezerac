@@ -17,7 +17,7 @@ python -m http.server 4173
 
 ## Izmjene koje se najčešće rade
 
-Sve je u [`js/config.js`](js/config.js):
+Kad je Firebase podešen, ovo vlasnik mijenja sam u adminu (vidi [Admin i CRM](#admin-i-crm)), a vrijednosti iz admina imaju prednost pri objavi. Bez admina, sve je u [`js/config.js`](js/config.js):
 
 | Šta | Polje |
 | --- | --- |
@@ -34,6 +34,49 @@ node scripts/prerender.js
 
 Skripta upisuje kartice školjki u `webshop.html` (da ih pretraživači vide bez JavaScripta), JSON-LD podatke o farmi i cijenama, canonical i Open Graph adrese, te pravi `robots.txt` i `sitemap.xml`. Ako se zaboravi, kupci i dalje vide tačne cijene iz `config.js`, ali pretraživači vide stare.
 
+## Admin i CRM
+
+Dugme **Admin** u podnožju svih stranica vodi na `/admin/` (isto: `ekofarmajezerac.com/admin/`). Prijava je jednim nalogom vlasnika.
+
+**Admin** (`admin/index.html`) uređuje stranicu: školjke i cijene, WhatsApp broj za narudžbe, sate dostave, tekstove (naslov, o nama, pokretna traka), kontakt i fotografije (naslovna, dvije u "O nama" i 14 u galeriji). Sve se sprema samo u Firestore; na stranici se pojavi tek kad vlasnik pritisne **Objavi na stranici**. Prije objave admin provjeri da ništa nije prazno ili neispravno.
+
+**CRM** (`admin/crm.html`, dugme u adminu) zamjenjuje Access bazu `financijsko farma bukovica.mdb`, i to samo dio "Troškovi", jer robno poslovanje vlasnik ne koristi:
+
+- tab **Troškovi** je ista tabela kao forma `troskovi` u Accessu: iste kolone i redoslijed, upis direktno u red, novi red na dnu, isti filteri (datum od-do, broj r/n, opis, PR, konto, dobavljač, način isplate, sa `*` i `?` kao u Accessu), isti zbirovi u podnožju; padajuće liste za opis, konto, dobavljača i način isplate dopunjavaju unos kao u Accessu
+- prečice kao u Accessu: Tab/Enter sljedeće polje, Ctrl+' vrijednost iz reda iznad, Ctrl+; današnji datum, Esc poništava polje; brisanje: klik na sivu kolonu lijevo pa Delete
+- svaka izmjena se odmah sprema
+- tab **Pregled**: prihodi, rashodi, razlika, nenaplaćeno od kupaca, neplaćeno dobavljačima, prodana jaja, graf po mjesecima, izvještaj po kontima (isti kao "Pregled troškova" u Accessu), način isplate, odakle su plaćeni rashodi, najveći kupci i dobavljači; za izabrani period, i za štampu
+
+### Prelazak s Accessa
+
+Na dan prelaska, na računaru gdje je baza (treba Microsoft Access ili Access Database Engine):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\access-izvoz.ps1 -Baza "C:\put\do\financijsko farma bukovica.mdb" -Izlaz "$env:USERPROFILE\Desktop\troskovi.json"
+```
+
+Zatim u adminu, dio **Uvoz troškova iz Accessa**, odabrati tu datoteku. Prije uvoza admin pokaže broj redova i zbirove, isti kao u podnožju forme u Accessu. Datoteka sadrži podatke kupaca: ne stavljati je u repo i obrisati je nakon uvoza.
+
+### Podešavanje Firebasea (jednom)
+
+1. Na https://console.firebase.google.com napraviti projekat (Analytics nije potreban).
+2. **Authentication**: uključiti **Email/Password**, dodati korisnika vlasnika (e-mail i lozinku bira vlasnik), a u **Settings, User actions** isključiti pravljenje novih naloga.
+3. **Firestore Database**: napraviti bazu (lokacija `eur3` ili `europe-west`), u **Rules** zalijepiti `firestore.rules` s UID-om vlasnika umjesto `VLASNIK_UID`.
+4. **Project settings, Your apps**: dodati Web app i njenu konfiguraciju, plus UID vlasnika, upisati u `admin/js/firebase-config.js`. Ovo nisu tajni podaci, podatke štite pravila.
+5. Na Vercelu: **Settings, Git, Deploy Hooks** napraviti hook za granu `main`, a njegovu adresu dodati u **Settings, Environment Variables** kao `DEPLOY_HOOK_URL`. Ovu adresu ne objavljivati.
+
+Sve staje u besplatni Firebase plan: troškovi su grupisani po mjesecima, pa je učitavanje cijelog CRM-a oko 40 čitanja, a fotografije su spremljene kao WebP u Firestoreu (Storage traži plaćeni plan).
+
+Bez Firebase konfiguracije admin i CRM rade samo na `localhost` u probnom načinu, s podacima u pregledniku.
+
+### Kako radi objava
+
+`vercel.json` pokreće `node scripts/build.js`, koji kopira stranicu u `dist/`, iz Firestorea preuzme sadržaj iz admina (javno čitanje), upiše ga u `js/config.js` i HTML (elementi označeni s `data-uredi`, `data-telefon`, `data-email`, `data-facebook`), fotografije snimi pod novim imenom u `assets/img/admin/` i pokrene `scripts/prerender.js` nad `dist/`. Ako je nešto neispravno, izgradnja stane i ostaje prethodna verzija stranice.
+
+Dugme Objavi zove `api/objavi.js`, koji provjeri Firebase prijavu vlasnika pa pozove deploy hook.
+
+Lokalna proba izgradnje: `node scripts/build.js`, a s probnim sadržajem `node scripts/build.js --sadrzaj proba.json` (`{ "sadrzaj": …, "fotografije": [...] }`).
+
 ## SEO
 
 - Naslov, opis, canonical, robots, Open Graph i Twitter oznake su u `<head>` obje stranice.
@@ -46,6 +89,8 @@ Skripta upisuje kartice školjki u `webshop.html` (da ih pretraživači vide bez
 
 `vercel.json` šalje sigurnosna zaglavlja za sve stranice: Content-Security-Policy (skripte, stilovi, fontovi i slike samo sa stranice, mapa samo s Googlea, bez ugrađivanja stranice u tuđi okvir), X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy i Cross-Origin-Opener-Policy.
 
+Admin i CRM (`/admin`) imaju svoj Content-Security-Policy, koji dodatno dozvoljava samo Firebase skripte s `www.gstatic.com` i veze prema Firestoreu i Firebase prijavi; javne stranice to ne dozvoljavaju. Admin nije u pretraživačima (`robots.txt`, `noindex`).
+
 Novi vanjski sadržaj (skripta, font, iframe, analitika) neće raditi dok se njegova adresa ne doda u Content-Security-Policy.
 
 ## Struktura
@@ -57,14 +102,17 @@ webshop.html       webshop: kartice školjki, korpa, podaci za dostavu
 privatnost.html    politika privatnosti (noindex): obrt, vlasnik, šta se radi s podacima, rok čuvanja
 robots.txt         pravi ga scripts/prerender.js
 sitemap.xml        pravi ga scripts/prerender.js
-vercel.json        sigurnosna zaglavlja, preusmjerenje /index.html na / i keširanje
+vercel.json        izgradnja (scripts/build.js -> dist/), sigurnosna zaglavlja, preusmjerenje /index.html na / i keširanje
+firestore.rules    pravila za Firestore: troškovi samo vlasniku, sadržaj stranice javno čitanje
+admin/             admin (index.html) i CRM (crm.html), js/ i admin.css
+api/objavi.js      Vercel funkcija za dugme Objavi
 css/styles.css     izgled i animacije obje stranice, s fontovima
 js/config.js       domena, školjke, cijene i kontakt
 js/site.js         zaglavlje na skrolu, galerija, dijalozi, broj u korpi
 js/pickers.js      iskočni meniji za datum i sat, na bosanskom
 js/cards.js        HTML kartica školjki (koristi ga i shop.js i scripts/prerender.js)
 js/shop.js         korpa, forma i poruka za WhatsApp
-scripts/           prerender.js (ne objavljuje se, vidi .vercelignore)
+scripts/           build.js, prerender.js i access-izvoz.ps1 (ne objavljuju se, u dist/ idu samo javne datoteke)
 assets/fonts/      Quicksand i Nunito, latinica i slova č, ć, đ, š, ž
 assets/img/        logo, svijetli logo, logo studija, fotografije, ikone i slika za dijeljenje (og.jpg)
 ```
@@ -74,6 +122,8 @@ assets/img/        logo, svijetli logo, logo studija, fotografije, ikone i slika
 Stranica se objavljuje na Vercelu iz grane `main` repozitorija [avision-digital/Eko-farma-Jezerac](https://github.com/avision-digital/Eko-farma-Jezerac). Adresa je https://ekofarmajezerac.com; `www` i `http` preusmjeravaju na nju.
 
 Domena je registrovana kod Hostingera, a DNS vodi na Vercel.
+
+Vercel pri svakoj objavi pokreće `scripts/build.js` i objavljuje mapu `dist/`. Admin pokreće objavu preko deploy hooka.
 
 Za promjenu domene: promijeniti `siteUrl` u `js/config.js`, pokrenuti `node scripts/prerender.js` i objaviti.
 

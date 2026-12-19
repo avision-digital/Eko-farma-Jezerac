@@ -1,0 +1,124 @@
+/*
+ * Podaci za admin i CRM: prijava, troškovi, sadržaj stranice i fotografije.
+ *
+ * Troškovi su u Firestoreu grupisani po mjesecima (troskovi/2026-12, troskovi/bez-datuma), a svaki red je
+ * polje "redovi.<id>" u dokumentu svog mjeseca. Učitavanje svih ~4.700 redova je tako oko 40 čitanja,
+ * a izmjena jednog polja jedan upis, bez čitanja, pa sve staje u besplatni Firebase plan.
+ *
+ * Bez Firebase konfiguracije, na localhostu radi probni način: isti podaci, ali u pregledniku (localStorage).
+ */
+import { firebaseConfig } from './firebase-config.js';
+
+const SDK = 'https://www.gstatic.com/firebasejs/12.4.0';
+const LOKALNO = ['localhost', '127.0.0.1'].includes(location.hostname);
+export const probniNacin = !firebaseConfig.projectId && LOKALNO;
+
+// Polja reda tačno kao u Accessu (tabela troskovi), sa zadanim vrijednostima za novi red.
+export const POLJA = ['datum', 'opis', 'uplata', 'isplata', 'bdk', 'dob', 'kol', 'jm', 'cjn', 'nisp', 'tdk', 'iz1', 'iz2', 'iz3', 'iz4', 'pr'];
+export const noviRed = () => ({ datum: null, opis: null, uplata: 0, isplata: 0, bdk: null, dob: null, kol: 0, jm: null, cjn: 0, nisp: null, tdk: null, iz1: 0, iz2: 0, iz3: 0, iz4: 0, pr: null });
+export const mjesecOd = (datum) => (datum ? datum.slice(0, 7) : 'bez-datuma');
+export const noviId = () => `n${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+
+/* ---------- Firebase ---------- */
+
+async function firebasePozadina() {
+  const [{ initializeApp }, auth, fs] = await Promise.all([
+    import(`${SDK}/firebase-app.js`),
+    import(`${SDK}/firebase-auth.js`),
+    import(`${SDK}/firebase-firestore.js`),
+  ]);
+  const app = initializeApp(firebaseConfig);
+  // Bez popup/redirect prijave: tako se ne učitava Googleov iframe, pa CSP admina ostaje uzak.
+  const a = auth.initializeAuth(app, { persistence: [auth.indexedDBLocalPersistence, auth.browserLocalPersistence] });
+  const db = fs.initializeFirestore(app, { localCache: fs.persistentLocalCache() });
+  const red = (mjesec) => fs.doc(db, 'troskovi', mjesec);
+
+  return {
+    naziv: 'firebase',
+    pratiPrijavu: (fn) => auth.onAuthStateChanged(a, (k) => fn(k ? { email: k.email, uid: k.uid } : null)),
+    prijava: (email, lozinka) => auth.signInWithEmailAndPassword(a, email, lozinka),
+    odjava: () => auth.signOut(a),
+    token: () => a.currentUser?.getIdToken(),
+
+    async ucitajTroskove() {
+      const snimak = await fs.getDocs(fs.collection(db, 'troskovi'));
+      const redovi = [];
+      snimak.forEach((d) => {
+        for (const [id, r] of Object.entries(d.data().redovi || {})) redovi.push({ ...r, id });
+      });
+      return redovi;
+    },
+    // Upis jednog reda u dokument njegovog mjeseca; ako mu se mjesec promijenio, briše se iz starog.
+    async spremiRed(r, stariMjesec) {
+      const { id, ...podaci } = r;
+      const mjesec = mjesecOd(r.datum);
+      const batch = fs.writeBatch(db);
+      batch.set(red(mjesec), { redovi: { [id]: podaci } }, { merge: true });
+      if (stariMjesec && stariMjesec !== mjesec) batch.update(red(stariMjesec), { [`redovi.${id}`]: fs.deleteField() });
+      await batch.commit();
+    },
+    obrisiRed: ({ id, mjesec }) => fs.updateDoc(red(mjesec), { [`redovi.${id}`]: fs.deleteField() }),
+    // Uvoz iz Accessa: svaki mjesec se upisuje cijeli, a mjeseci kojih više nema se brišu.
+    async uvezi(redovi) {
+      const poMjesecu = {};
+      for (const r of redovi) {
+        const { id, ...podaci } = r;
+        (poMjesecu[mjesecOd(r.datum)] ||= {})[id] = podaci;
+      }
+      const postojeci = await fs.getDocs(fs.collection(db, 'troskovi'));
+      const batch = fs.writeBatch(db);
+      postojeci.forEach((d) => { if (!poMjesecu[d.id]) batch.delete(d.ref); });
+      for (const [mjesec, mapa] of Object.entries(poMjesecu)) batch.set(red(mjesec), { redovi: mapa });
+      await batch.commit();
+    },
+
+    async ucitajSadrzaj() {
+      const d = await fs.getDoc(fs.doc(db, 'sadrzaj', 'stranica'));
+      return d.exists() ? d.data() : null;
+    },
+    spremiSadrzaj: (s) => fs.setDoc(fs.doc(db, 'sadrzaj', 'stranica'), s),
+    async ucitajFotografije() {
+      const snimak = await fs.getDocs(fs.collection(db, 'fotografije'));
+      return snimak.docs.map((d) => ({ id: d.id, ...d.data() }));
+    },
+    spremiFotografiju: (f) => { const { id, ...p } = f; return fs.setDoc(fs.doc(db, 'fotografije', id), p); },
+    obrisiFotografiju: (id) => fs.deleteDoc(fs.doc(db, 'fotografije', id)),
+  };
+}
+
+/* ---------- Probni način (samo localhost) ---------- */
+
+function probnaPozadina() {
+  const KLJUC = 'crm-proba-';
+  const citaj = (k, z) => { try { return JSON.parse(localStorage.getItem(KLJUC + k)) ?? z; } catch { return z; } };
+  const pisi = (k, v) => localStorage.setItem(KLJUC + k, JSON.stringify(v));
+  let slusalac = () => {};
+  const korisnik = () => citaj('korisnik', null);
+  const pauza = () => new Promise((r) => setTimeout(r, 60));
+  return {
+    naziv: 'proba',
+    pratiPrijavu: (fn) => { slusalac = fn; setTimeout(() => fn(korisnik()), 0); return () => {}; },
+    async prijava(email) { pisi('korisnik', { email, uid: 'proba' }); slusalac(korisnik()); },
+    async odjava() { localStorage.removeItem(KLJUC + 'korisnik'); slusalac(null); },
+    token: async () => 'proba',
+    async ucitajTroskove() { await pauza(); return Object.entries(citaj('troskovi', {})).map(([id, r]) => ({ ...r, id })); },
+    async spremiRed(r) { const sve = citaj('troskovi', {}); const { id, ...p } = r; sve[id] = p; pisi('troskovi', sve); await pauza(); },
+    async obrisiRed({ id }) { const sve = citaj('troskovi', {}); delete sve[id]; pisi('troskovi', sve); await pauza(); },
+    async uvezi(redovi) { const sve = {}; for (const { id, ...p } of redovi) sve[id] = p; pisi('troskovi', sve); },
+    async ucitajSadrzaj() { return citaj('sadrzaj', null); },
+    async spremiSadrzaj(s) { pisi('sadrzaj', s); },
+    async ucitajFotografije() { return citaj('fotografije', []); },
+    async spremiFotografiju(f) { const sve = citaj('fotografije', []).filter((x) => x.id !== f.id); sve.push(f); pisi('fotografije', sve); },
+    async obrisiFotografiju(id) { pisi('fotografije', citaj('fotografije', []).filter((x) => x.id !== id)); },
+  };
+}
+
+let pozadina;
+export async function podaci() {
+  if (!pozadina) {
+    if (firebaseConfig.projectId) pozadina = await firebasePozadina();
+    else if (probniNacin) pozadina = probnaPozadina();
+    else throw new Error('Firebase još nije podešen (admin/js/firebase-config.js).');
+  }
+  return pozadina;
+}

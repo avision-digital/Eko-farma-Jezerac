@@ -5,16 +5,17 @@
  *
  * Pokrenuti nakon izmjene cijena, školjki ili domene u js/config.js:
  *   node scripts/prerender.js
+ * Objava iz admina (scripts/build.js) ga pokreće nad mapom dist: node scripts/prerender.js dist
  */
 const fs = require('fs');
 const path = require('path');
 
-const ROOT = path.join(__dirname, '..');
+const ROOT = process.argv[2] ? path.resolve(process.argv[2]) : path.join(__dirname, '..');
 globalThis.window = {};
 require(path.join(ROOT, 'js/config.js'));
 require(path.join(ROOT, 'js/cards.js'));
 
-const { products, siteUrl, email } = window.FARMA;
+const { products, siteUrl, email, kontakt } = window.FARMA;
 const { cardsMarkup, productsKey } = window.FarmaCards;
 const SITE = siteUrl.replace(/\/$/, '');
 const NAME = 'Eko farma "Jezerac"';
@@ -22,6 +23,10 @@ const FARM_ID = `${SITE}/#farma`;
 const SITE_ID = `${SITE}/#web`;
 // Broj verzije natjera Facebook i WhatsApp da preuzmu novu sliku umjesto zapamćene.
 const OG_IMAGE = `${SITE}/assets/img/og.jpg?v=2`;
+// 061 366 168 -> +387 61 366 168
+const medjunarodni = (t) => `+387 ${t.replace(/^\s*0/, '').trim()}`;
+const telefoni = kontakt.telefoni.filter(Boolean).map(medjunarodni);
+const [ulica, ...mjesto] = kontakt.adresa.split(',');
 
 // Stranice koje se indeksiraju, s putanjom kakva ide u canonical i sitemap.
 const PAGES = [
@@ -40,18 +45,18 @@ const farm = {
   url: `${SITE}/`,
   logo: `${SITE}/assets/img/logo.webp`,
   image: [OG_IMAGE, `${SITE}/assets/img/hero.webp`],
-  telephone: '+387 61 366 168',
+  telephone: telefoni[0],
   email,
   foundingDate: '2025',
   address: {
     '@type': 'PostalAddress',
-    streetAddress: 'Velika Bukovica bb',
-    addressLocality: 'Travnik',
+    streetAddress: ulica.trim(),
+    addressLocality: mjesto.join(',').trim() || 'Travnik',
     addressCountry: 'BA',
   },
   areaServed: { '@type': 'City', name: 'Travnik' },
   hasMap: 'https://www.google.com/maps/search/?api=1&query=Velika+Bukovica%2C+Travnik',
-  contactPoint: ['+387 61 366 168', '+387 61 278 300'].map((telephone) => ({
+  contactPoint: telefoni.map((telephone) => ({
     '@type': 'ContactPoint',
     telephone,
     contactType: 'sales',
@@ -61,7 +66,7 @@ const farm = {
   priceRange: `${Math.min(...prices)}–${Math.max(...prices)} KM`,
   currenciesAccepted: 'BAM',
   paymentAccepted: 'Gotovina pri preuzimanju (pouzećem)',
-  sameAs: ['https://www.facebook.com/p/Eko-farma-Jezerac-61575950756251/'],
+  sameAs: [kontakt.facebook].filter(Boolean),
   hasOfferCatalog: {
     '@type': 'OfferCatalog',
     name: 'Domaća jaja u školjkama',
@@ -186,7 +191,7 @@ for (const page of PAGES) {
 
 /* ---------- robots.txt i sitemap.xml ---------- */
 
-fs.writeFileSync(path.join(ROOT, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
+fs.writeFileSync(path.join(ROOT, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /api/\n\nSitemap: ${SITE}/sitemap.xml\n`);
 fs.writeFileSync(
   path.join(ROOT, 'sitemap.xml'),
   '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
