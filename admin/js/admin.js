@@ -380,6 +380,10 @@ $('[data-objavi]').addEventListener('click', async (e) => {
   btn.disabled = true;
   status('Pokrećem objavu…');
   try {
+    // Izgradnja čita sadržaj iz Firestorea, pa se on prvo mora spremiti (i kad ništa nije mijenjano).
+    naCekanju = true;
+    await spremiOdmah();
+    if (naCekanju) throw new Error('sadržaj nije spremljen, provjerite internet');
     if (probniNacin) {
       await new Promise((r) => setTimeout(r, 400));
     } else {
