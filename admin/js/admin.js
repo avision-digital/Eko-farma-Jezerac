@@ -186,8 +186,8 @@ function kada(iso) {
 
 function stanjeObjave() {
   const el = $('[data-objava-stanje]');
-  if (!s.izmijenjeno) el.textContent = 'Promjene se spremaju same. Na stranici se pojave kad pritisnete „Objavi na stranici”.';
-  else if (s.objavljeno && s.objavljeno >= s.izmijenjeno) el.textContent = `Sve promjene su objavljene (${kada(s.objavljeno)}).`;
+  if (s.objavljeno && (!s.izmijenjeno || s.objavljeno >= s.izmijenjeno)) el.textContent = `Sve promjene su objavljene (${kada(s.objavljeno)}).`;
+  else if (!s.izmijenjeno) el.textContent = 'Promjene se spremaju same. Na stranici se pojave kad pritisnete „Objavi na stranici”.';
   else el.textContent = 'Ima spremljenih promjena koje još nisu na stranici. Pritisnite „Objavi na stranici” kad završite.';
 }
 
