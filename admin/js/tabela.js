@@ -196,7 +196,7 @@ export function napraviTabelu({ grid, wrap, zbirEl, pozadina, status, potvrdi, n
     // Kartice su u jednom redu; kad ne stanu (mobitel), traka se skrola vodoravno.
     zbirEl.innerHTML = `<div class="zb-traka">
       <span class="zb"><small>Stavki</small><b>${filtrirano ? `${cijeli(n)} od ${cijeli(svi.length)}` : cijeli(n)}</b></span>
-      ${KOLONE.filter((c) => c.zbir).map((c) => `<span class="zb"><small>${c.naslov}</small><b>${km(sume[c.k])}</b></span>`).join('')}
+      ${KOLONE.filter((c) => c.zbir).map((c) => `<span class="zb"><small>${c.k === 'iznos' ? 'Ukupan iznos' : c.naslov}</small><b>${km(sume[c.k])}</b></span>`).join('')}
       ${filtrirano ? '<button type="button" class="zb-btn" data-analiza>Analitika za ovo</button><button type="button" class="zb-btn zb-btn-x" data-ponisti-sve>Poništi filtere</button>' : ''}
     </div>`;
   }
