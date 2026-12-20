@@ -143,18 +143,16 @@ export function napraviPregled(el, dohvatiRedove) {
     el.innerHTML = `
       <div class="pregled-head">
         <div class="pregled-naslov"><h1>Pregled</h1><p class="sub" data-sazetak></p></div>
-        <div class="period">
-          <div class="chips" role="group" aria-label="Period">
-            ${PERIODI_REDOM().map((x) => `<button class="chip" type="button" data-period="${x.k}" aria-pressed="false">${x.naziv}</button>`).join('')}
-            <span class="chips-crta" aria-hidden="true"></span>
-            <button type="button" class="af-dodaj" data-af-dodaj aria-haspopup="dialog">+ Dodaj filter</button>
-          </div>
-          <div class="period-od-do">
-            <label>Od <input data-p="od" placeholder="dd.mm.gg" autocomplete="off" aria-label="Period od"></label>
-            <label>Do <input data-p="do" placeholder="dd.mm.gg" autocomplete="off" aria-label="Period do"></label>
-            <button class="btn btn-ghost print-btn" type="button" data-print>Ispiši</button>
-          </div>
+        <div class="period-od-do">
+          <label>Od <input data-p="od" placeholder="dd.mm.gg" autocomplete="off" aria-label="Period od"></label>
+          <label>Do <input data-p="do" placeholder="dd.mm.gg" autocomplete="off" aria-label="Period do"></label>
+          <button class="btn btn-ghost print-btn" type="button" data-print>Ispiši</button>
         </div>
+      </div>
+      <div class="chips" role="group" aria-label="Period">
+        ${PERIODI_REDOM().map((x) => `<button class="chip" type="button" data-period="${x.k}" aria-pressed="false">${x.naziv}</button>`).join('')}
+        <span class="chips-crta" aria-hidden="true"></span>
+        <button type="button" class="af-dodaj" data-af-dodaj aria-haspopup="dialog">+ Dodaj filter</button>
       </div>
       <div class="af" role="group" aria-label="Filteri za analitiku" data-af hidden></div>
       <div data-rez></div>`;

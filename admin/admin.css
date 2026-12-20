@@ -359,8 +359,12 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-size
 .af-chip:hover { border-color: var(--orange); }
 .af-chip.is-on { border-color: var(--orange); background: #fff1e2; }
 /* Period: dugmad (Danas … Sve) i polja Od / Do s kalendarom. */
-.period { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
-.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+/* Dugmad perioda su uvijek u jednom redu; kad ne stanu (mobitel), red se skrola vodoravno. */
+.chips { display: flex; align-items: center; gap: 6px; margin-top: 18px; padding-bottom: 2px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
+.chips > * { flex: none; }
+.chips::-webkit-scrollbar { height: 6px; }
+.chips::-webkit-scrollbar-track { background: transparent; }
+.chips::-webkit-scrollbar-thumb { min-width: 40px; border: 0; background: rgb(28 71 39 / .35); }
 .chips-crta { width: 1.5px; height: 24px; margin: 0 6px; background: var(--line); }
 .chip { min-height: 38px; padding: 4px 15px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--white); font-size: .88rem; font-weight: 700; cursor: pointer; transition: background-color .15s, border-color .15s, color .15s; }
 .chip:hover { border-color: var(--orange); }
@@ -427,7 +431,7 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-size
 .kalk-kanta { align-self: flex-end; margin: 4px; }
 
 @media print {
-  .bar, .print-btn, .period, .af-dodaj, .af-x, .af-ponisti, .af-btn::after, .kalk, .kalk-fab, .meni, .kal-pop, .vrati-obavijest { display: none !important; }
+  .bar, .print-btn, .chips, .period-od-do, .af-dodaj, .af-x, .af-ponisti, .af-btn::after, .kalk, .kalk-fab, .meni, .kal-pop, .vrati-obavijest { display: none !important; }
   .af-chip { border-color: var(--line) !important; }
   body { background: #fff; }
   .pregled { padding: 0; }
@@ -450,7 +454,7 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-size
   .pregled-head h1 { font-size: 1.6rem; }
   .period-od-do input { width: 96px; }
   .period-od-do .print-btn { display: none; }
-  .chips-crta { display: none; }
+  .chips { margin: 16px -12px 0; padding: 0 12px 4px; scroll-padding: 0 12px; }
   .zbirovi { min-height: 68px; padding: 0 76px 0 8px; }
   .zb { height: 46px; }
   .zb-btn { height: 46px; }
