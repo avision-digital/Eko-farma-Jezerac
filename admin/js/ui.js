@@ -11,6 +11,21 @@ export function napraviStatus(el) {
   };
 }
 
+// Traka koja se skrola vodoravno: okvir dobije ima-lijevo / ima-desno kad s te strane ima još sadržaja (sjena u CSS-u).
+export function pratiSkrol(okvir, traka) {
+  const azuriraj = () => {
+    const max = traka.scrollWidth - traka.clientWidth;
+    okvir.classList.toggle('ima-lijevo', traka.scrollLeft > 2);
+    okvir.classList.toggle('ima-desno', max - traka.scrollLeft > 2);
+  };
+  traka.addEventListener('scroll', azuriraj, { passive: true });
+  const ro = new ResizeObserver(azuriraj);
+  ro.observe(traka);
+  azuriraj.stop = () => ro.disconnect();
+  azuriraj();
+  return azuriraj;
+}
+
 export function napraviPotvrdu() {
   const dialog = $('[data-confirm]');
   return function potvrdi(naslov, tekst, da = 'Da') {

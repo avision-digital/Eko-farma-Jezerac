@@ -14,7 +14,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { -webkit-tap-highlight-color: transparent; }
-body { margin: 0; min-height: 100vh; background: var(--paper); color: var(--ink); font: 400 15px/1.4 var(--font); }
+body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--paper); color: var(--ink); font: 400 15px/1.4 var(--font); }
 h1, h2, h3 { margin: 0; color: var(--forest); font-family: var(--head); font-weight: 700; line-height: 1.1; }
 p { margin: 0; }
 a { color: inherit; }
@@ -74,7 +74,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* ---------- Tabela troškova (kao kontinuirana forma u Accessu) ---------- */
 
 .sheet { display: flex; flex-direction: column; height: calc(100vh - var(--bar-h, 56px)); height: calc(100dvh - var(--bar-h, 56px)); }
-.grid-wrap { position: relative; flex: 1; overflow: auto; background: var(--white); }
+.grid-wrap { position: relative; flex: 1; overflow: auto; overscroll-behavior: contain; background: var(--white); }
+/* Tab Troškovi: stranica se ne pomjera ni na kraju tabele, skrola se samo tabela. */
+html.u-tabeli, html.u-tabeli body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .grid { --skala: 1; position: relative; width: 100%; }
 .g-row { display: grid; grid-template-columns: var(--cols); height: var(--row); }
 .g-head { position: sticky; top: 0; z-index: 3; background: var(--beige); box-shadow: 0 1px 0 var(--line); }
@@ -121,6 +123,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .zb-traka::-webkit-scrollbar { height: 6px; }
 .zb-traka::-webkit-scrollbar-track { background: transparent; }
 .zb-traka::-webkit-scrollbar-thumb { min-width: 40px; border: 0; background: rgb(28 71 39 / .35); }
+.zb-okvir { flex: 1; min-width: 0; --skrol-bg: var(--mint); }
+
+/* Traka koja se skrola vodoravno: sjena na strani gdje ima još sadržaja (klase ima-lijevo / ima-desno postavlja JS). */
+.skrol-okvir { position: relative; }
+.skrol-okvir::before, .skrol-okvir::after { content: ""; position: absolute; top: 0; bottom: 0; z-index: 2; width: 46px; pointer-events: none; opacity: 0; transition: opacity .2s ease; }
+.skrol-okvir::before { left: 0; background: linear-gradient(to right, rgb(20 38 26 / .2), rgb(20 38 26 / 0) 12px), linear-gradient(to right, var(--skrol-bg, var(--paper)) 25%, transparent); }
+.skrol-okvir::after { right: 0; background: linear-gradient(to left, rgb(20 38 26 / .2), rgb(20 38 26 / 0) 12px), linear-gradient(to left, var(--skrol-bg, var(--paper)) 25%, transparent); }
+.skrol-okvir.ima-lijevo::before, .skrol-okvir.ima-desno::after { opacity: 1; }
 .zb { display: flex; flex: 1 0 auto; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 50px; padding: 0 12px; border-radius: 11px; background: var(--white); box-shadow: 0 1px 0 rgb(28 71 39 / .12); line-height: 1.1; white-space: nowrap; }
 .zb small { color: var(--grey); font-size: .74rem; font-weight: 600; }
 .zb b { color: var(--forest); font-size: 1rem; font-variant-numeric: tabular-nums; }
@@ -360,7 +370,8 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-size
 .af-chip.is-on { border-color: var(--orange); background: #fff1e2; }
 /* Period: dugmad (Danas … Sve) i polja Od / Do s kalendarom. */
 /* Dugmad perioda su uvijek u jednom redu; kad ne stanu (mobitel), red se skrola vodoravno. */
-.chips { display: flex; align-items: center; gap: 6px; margin-top: 18px; padding-bottom: 2px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
+.chips-okvir { --skrol-bg: var(--paper); margin-top: 18px; }
+.chips { display: flex; align-items: center; gap: 6px; padding-bottom: 2px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
 .chips > * { flex: none; }
 .chips::-webkit-scrollbar { height: 6px; }
 .chips::-webkit-scrollbar-track { background: transparent; }
@@ -454,12 +465,25 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-size
   .pregled-head h1 { font-size: 1.6rem; }
   .period-od-do input { width: 96px; }
   .period-od-do .print-btn { display: none; }
-  .chips { margin: 16px -12px 0; padding: 0 12px 4px; scroll-padding: 0 12px; }
+  .chips-okvir { margin: 16px -12px 0; }
+  .chips { padding: 0 12px; scroll-padding: 0 12px; }
+  /* Pregled: po dvije kartice u redu. */
+  .kpis { grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+  .kpi { padding: 11px 12px; border-radius: 14px; }
+  .kpi span { font-size: .78rem; }
+  .kpi b { font-size: clamp(.92rem, 4.3vw, 1.12rem); }
+  .kpi small { font-size: .74rem; }
   .zbirovi { min-height: 68px; padding: 0 76px 0 8px; }
   .zb { height: 46px; }
   .zb-btn { height: 46px; }
   .kalk-fab { right: 12px; bottom: 8px; }
   .kalk { right: 8px; left: 8px; bottom: 68px; width: auto; max-width: 360px; margin-left: auto; }
+}
+
+/* Na mobitelu i tabletu nema sive trake za skrol ispod dugmadi i kartica; skrol pokazuje sjena. */
+@media (max-width: 760px), (pointer: coarse) {
+  .chips, .zb-traka { scrollbar-width: none; }
+  .chips::-webkit-scrollbar, .zb-traka::-webkit-scrollbar { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

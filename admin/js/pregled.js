@@ -8,6 +8,7 @@ import { KOLONE, kolona, vrstaOd } from './kolone.js';
 import { FilterMeni, prazanFilter, provjera, aktivan, opisFiltera, osvjeziPeriod, periodi } from './filteri.js';
 import { km, kratko, broj, cijeli, escapeHtml, prikaziDatum, unesiDatum } from './format.js';
 import { KalendarPolje } from './kalendar.js';
+import { pratiSkrol } from './ui.js';
 
 const MJESECI = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
 const KLJUC = 'crm-analitika';
@@ -126,6 +127,7 @@ function ucitaj() {
 export function napraviPregled(el, dohvatiRedove) {
   const meni = new FilterMeni();
   const kalendar = new KalendarPolje();
+  let skrolSjene = null;
   let sirina = window.innerWidth;
   window.addEventListener('scroll', () => { if (kalendar.otvoren) kalendar.smjesti(); }, { passive: true });
   window.addEventListener('resize', () => {
@@ -149,10 +151,12 @@ export function napraviPregled(el, dohvatiRedove) {
           <button class="btn btn-ghost print-btn" type="button" data-print>Ispiši</button>
         </div>
       </div>
-      <div class="chips" role="group" aria-label="Period">
-        ${PERIODI_REDOM().map((x) => `<button class="chip" type="button" data-period="${x.k}" aria-pressed="false">${x.naziv}</button>`).join('')}
-        <span class="chips-crta" aria-hidden="true"></span>
-        <button type="button" class="af-dodaj" data-af-dodaj aria-haspopup="dialog">+ Dodaj filter</button>
+      <div class="skrol-okvir chips-okvir">
+        <div class="chips" role="group" aria-label="Period">
+          ${PERIODI_REDOM().map((x) => `<button class="chip" type="button" data-period="${x.k}" aria-pressed="false">${x.naziv}</button>`).join('')}
+          <span class="chips-crta" aria-hidden="true"></span>
+          <button type="button" class="af-dodaj" data-af-dodaj aria-haspopup="dialog">+ Dodaj filter</button>
+        </div>
       </div>
       <div class="af" role="group" aria-label="Filteri za analitiku" data-af hidden></div>
       <div data-rez></div>`;
@@ -181,6 +185,10 @@ export function napraviPregled(el, dohvatiRedove) {
     }));
     el.querySelectorAll('[data-p]').forEach(vezatiDatum);
     osvjeziPeriod();
+    // Red dugmadi: sjena gdje ima još dugmadi.
+    const traka = el.querySelector('.chips');
+    skrolSjene?.stop();
+    skrolSjene = pratiSkrol(traka.parentElement, traka);
     crtajFiltere();
     crtajRezultate();
   }

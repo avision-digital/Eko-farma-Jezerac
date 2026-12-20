@@ -9,6 +9,7 @@ import { KOLONE, vrijednost, tekstCelije, vrstaOd, vrstaNaziv, VRSTE, VRSTA_OZNA
 import { FilterMeni, prazanFilter, provjera, aktivan, opisFiltera } from './filteri.js';
 import { KalendarPolje } from './kalendar.js';
 import { prikaziDatum, unesiDatum, broj, km, cijeli, unesiBroj, escapeHtml } from './format.js';
+import { pratiSkrol } from './ui.js';
 
 export { KOLONE } from './kolone.js';
 
@@ -165,6 +166,14 @@ export function napraviTabelu({ grid, wrap, zbirEl, pozadina, status, potvrdi, n
   let obavijestTimer = 0;
   const obrisani = []; // obrisani redovi dok je CRM otvoren; Vrati vraća zadnji
 
+  // Zbirovi: traka kartica u okviru koji pokazuje sjenu kad ima još kartica lijevo ili desno.
+  zbirEl.innerHTML = '<div class="skrol-okvir zb-okvir"><div class="zb-traka"></div></div>';
+  const zbTraka = zbirEl.querySelector('.zb-traka');
+  const zbSjene = pratiSkrol(zbirEl.firstElementChild, zbTraka);
+
+  // Mobitel / tablet (dodir): polje se ne otvara samo, Enter završava unos.
+  const naDodir = () => window.matchMedia('(pointer: coarse)').matches;
+
   const postaviStatus = (t, greska = false) => status(t, greska);
 
   /* ----- Podaci, filter, redoslijed ----- */
@@ -190,7 +199,8 @@ export function napraviTabelu({ grid, wrap, zbirEl, pozadina, status, potvrdi, n
     grid.setAttribute('aria-rowcount', String(prikaz.length));
     zbirovi();
     crtaj();
-    if (naDno) requestAnimationFrame(() => aktiviraj(prikaz.length - 1, 0));
+    // Na mobitelu se polje ne otvara samo (tastatura bi prekrila tabelu): tabela samo ode na dno.
+    if (naDno && !naDodir()) requestAnimationFrame(() => aktiviraj(prikaz.length - 1, 0));
     else requestAnimationFrame(() => { wrap.scrollTop = wrap.scrollHeight; crtaj(); });
   }
 
@@ -204,12 +214,12 @@ export function napraviTabelu({ grid, wrap, zbirEl, pozadina, status, potvrdi, n
     const n = prikaz.length - 1;
     const filtrirano = Object.keys(filteri).length > 0;
     // Kartice su u jednom redu; kad ne stanu (mobitel), traka se skrola vodoravno.
-    zbirEl.innerHTML = `<div class="zb-traka">
+    zbTraka.innerHTML = `
       <span class="zb"><small>Stavki</small><b>${filtrirano ? `${cijeli(n)} od ${cijeli(svi.length)}` : cijeli(n)}</b></span>
       ${KOLONE.filter((c) => c.zbir).map((c) => `<span class="zb"><small>${c.k === 'iznos' ? 'Ukupan iznos' : c.naslov}</small><b>${km(sume[c.k])}</b></span>`).join('')}
       ${obrisani.length ? `<button type="button" class="zb-btn zb-btn-vrati" data-vrati title="Vrati zadnji obrisani red">${VRATI_IKONA}Vrati obrisano${obrisani.length > 1 ? ` (${obrisani.length})` : ''}</button>` : ''}
-      ${filtrirano ? '<button type="button" class="zb-btn" data-analiza>Analitika za ovo</button><button type="button" class="zb-btn zb-btn-x" data-ponisti-sve>Poništi filtere</button>' : ''}
-    </div>`;
+      ${filtrirano ? '<button type="button" class="zb-btn" data-analiza>Analitika za ovo</button><button type="button" class="zb-btn zb-btn-x" data-ponisti-sve>Poništi filtere</button>' : ''}`;
+    zbSjene();
   }
 
   zbirEl.addEventListener('click', (e) => {
@@ -323,6 +333,7 @@ export function napraviTabelu({ grid, wrap, zbirEl, pozadina, status, potvrdi, n
     editor.value = original;
     editor.maxLength = c.max || 40;
     editor.inputMode = c.tip === 'broj' ? 'decimal' : 'text';
+    editor.enterKeyHint = naDodir() ? 'done' : 'next';
     editor.setAttribute('aria-label', c.naslov);
     editor.classList.remove('is-error');
     if (LISTA(c)) combo.attach(editor, liste[c.k]);
@@ -444,7 +455,7 @@ export function napraviTabelu({ grid, wrap, zbirEl, pozadina, status, potvrdi, n
   editor.addEventListener('keydown', (e) => {
     if (combo.handleKey(e)) return;
     if (e.key === 'Tab') { e.preventDefault(); pomjeri(0, e.shiftKey ? -1 : 1); return; }
-    if (e.key === 'Enter') { e.preventDefault(); pomjeri(0, 1); return; }
+    if (e.key === 'Enter') { e.preventDefault(); if (naDodir()) zatvoriUredjivanje(); else pomjeri(0, 1); return; }
     if (e.key === 'ArrowDown') { e.preventDefault(); pomjeri(1, 0); return; }
     if (e.key === 'ArrowUp') { e.preventDefault(); pomjeri(-1, 0); return; }
     if (e.key === 'PageDown') { e.preventDefault(); pomjeri(15, 0); return; }
@@ -470,6 +481,24 @@ export function napraviTabelu({ grid, wrap, zbirEl, pozadina, status, potvrdi, n
     if (!aktivno) return;
     const c = KOLONE[aktivno.kol];
     if ((c.tip === 'datum' && !kalendar.otvoren) || (LISTA(c) && !combo.isOpen)) setTimeout(otvoriPomoc, 0);
+  });
+
+  // Završi uređivanje: vrijednost se spremi, polje i tastatura se zatvore.
+  function zatvoriUredjivanje() {
+    if (!aktivno || !potvrdiPolje()) return;
+    combo.detach();
+    kalendar.zatvori();
+    aktivno = null;
+    editor.blur();
+    editor.remove();
+    crtaj();
+  }
+
+  // Na mobitelu dodir bilo gdje van polja (osim druge ćelije, liste i kalendara) zatvori polje i tastaturu.
+  document.addEventListener('click', (e) => {
+    if (!naDodir() || !aktivno || !editor.isConnected) return;
+    if (e.target === editor || e.target.closest('.g-body .g-cell, .combo-list, .kal-pop')) return;
+    zatvoriUredjivanje();
   });
 
   editor.addEventListener('blur', () => {
@@ -663,6 +692,8 @@ export function napraviTabelu({ grid, wrap, zbirEl, pozadina, status, potvrdi, n
   let sirinaProzora = window.innerWidth;
   window.addEventListener('resize', () => {
     const fokus = document.activeElement === editor;
+    // Tastatura smanji tabelu: red koji se uređuje ostaje vidljiv.
+    if (fokus && aktivno) pokazi(aktivno.red);
     crtaj();
     if (fokus && editor.isConnected) editor.focus({ preventScroll: true });
     if (window.innerWidth === sirinaProzora) return;
@@ -680,6 +711,6 @@ export function napraviTabelu({ grid, wrap, zbirEl, pozadina, status, potvrdi, n
     },
     redovi: () => svi,
     potvrdiPolje,
-    fokus: () => { if (aktivno) aktiviraj(aktivno.red, aktivno.kol); },
+    fokus: () => { if (aktivno && !naDodir()) aktiviraj(aktivno.red, aktivno.kol); },
   };
 }

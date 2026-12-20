@@ -44,6 +44,7 @@ let ucitano = false;
 p.pratiPrijavu(async (korisnik) => {
   $('[data-login]').hidden = !!korisnik;
   $('[data-app]').hidden = !korisnik;
+  document.documentElement.classList.toggle('u-tabeli', !!korisnik && !$('[data-panel="troskovi"]').hidden);
   kalkulator.vidljiv(!!korisnik);
   if (!korisnik) { $('#email').focus(); return; }
   $('[data-who]').textContent = korisnik.email || '';
@@ -75,6 +76,8 @@ function otvoriTab(ime) {
   tabela.potvrdiPolje();
   document.querySelectorAll('[data-tab]').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.tab === ime)));
   document.querySelectorAll('[data-panel]').forEach((x) => { x.hidden = x.dataset.panel !== ime; });
+  // Na tabu Troškovi stranica se ne skrola (skrola se samo tabela).
+  document.documentElement.classList.toggle('u-tabeli', ime === 'troskovi');
   if (ime === 'pregled') { pregled.crtaj(); window.scrollTo(0, 0); } else tabela.fokus();
 }
 document.querySelectorAll('[data-tab]').forEach((t) => t.addEventListener('click', () => otvoriTab(t.dataset.tab)));
