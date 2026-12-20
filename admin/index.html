@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Admin | Eko farma "Jezerac"</title>
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png?v=3">
-  <link rel="stylesheet" href="/admin/admin.css?v=10">
+  <link rel="stylesheet" href="/admin/admin.css?v=11">
 </head>
 <body>
   <main class="login" data-login hidden>
@@ -119,8 +119,9 @@
           <button class="btn btn-ghost" type="button" data-kopija-excel>Preuzmi za Excel</button>
         </div>
         <p class="sub" data-kopija-info></p>
+        <p class="sub kopija-folder"><span data-kopija-folder-tekst></span> <button type="button" class="tekst-btn" data-kopija-folder hidden>Izaberi folder</button></p>
         <h3>Vraćanje iz kopije</h3>
-        <p class="sub">Samo ako su troškovi izgubljeni ili greškom obrisani. Sve u CRM-u se zamijeni sadržajem datoteke, a prije toga se sama preuzme kopija trenutnog stanja. Prima i izvoz iz Accessa (<code>scripts/access-izvoz.ps1</code>).</p>
+        <p class="sub">Samo ako su troškovi izgubljeni ili greškom obrisani. Sve u CRM-u se zamijeni sadržajem datoteke, a prije toga se sama spremi kopija trenutnog stanja. Prima i izvoz iz Accessa (<code>scripts/access-izvoz.ps1</code>).</p>
         <label class="btn btn-ghost file-btn">Vrati iz kopije<input type="file" accept="application/json,.json" data-vrati hidden></label>
         <p class="sub" data-vrati-info></p>
       </section>
@@ -137,6 +138,6 @@
   </dialog>
 
   <script src="/js/config.js"></script>
-  <script type="module" src="/admin/js/admin.js?v=6"></script>
+  <script type="module" src="/admin/js/admin.js?v=7"></script>
 </body>
 </html>

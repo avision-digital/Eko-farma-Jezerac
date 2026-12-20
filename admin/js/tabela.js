@@ -134,9 +134,12 @@ export function napraviTabelu({ grid, wrap, zbirEl, pozadina, status, potvrdi, n
 
   // Kolone popune širinu ekrana, bez horizontalnog skrola; skrol se pojavi tek ispod zbira najmanjih širina.
   // --skala (admin.css) smanji najmanje širine na manjim ekranima, zajedno sa slovima.
-  const cols = `22px ${KOLONE.map((c) => `minmax(calc(${c.min}px * var(--skala)), ${c.w}fr)`).join(' ')}`;
+  // --mob je 1 na mobitelu: tada vrijede širine "mob" (tabela se tamo ionako skrola u stranu).
+  const najmanje = (c) => `calc((${c.min}px + ${(c.mob ?? c.min) - c.min}px * var(--mob)) * var(--skala))`;
+  const cols = `22px ${KOLONE.map((c) => `minmax(${najmanje(c)}, ${c.w}fr)`).join(' ')}`;
   grid.style.setProperty('--cols', cols);
-  grid.style.minWidth = `calc(22px + ${KOLONE.reduce((s, c) => s + c.min, 0)}px * var(--skala))`;
+  const zbir = (f) => KOLONE.reduce((s, c) => s + f(c), 0);
+  grid.style.minWidth = `calc(22px + (${zbir((c) => c.min)}px + ${zbir((c) => (c.mob ?? c.min) - c.min)}px * var(--mob)) * var(--skala))`;
   grid.innerHTML = `
     <div class="g-head" role="rowgroup">
       <div class="g-row g-titles" role="row"><div class="g-cell sel"></div>${KOLONE.map((c) => `<div class="g-cell" role="columnheader">${c.naslov}</div>`).join('')}</div>

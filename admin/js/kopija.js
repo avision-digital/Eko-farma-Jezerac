@@ -77,6 +77,87 @@ export function preuzmiKopiju(redovi, ime = 'troskovi-kopija') {
   return sada;
 }
 
+/*
+ * Folder za kopije. U Chrome-u i Edge-u na računaru vlasnik jednom izabere folder (npr. na USB-u ili Google Driveu),
+ * preglednik ga zapamti i svaka sljedeća kopija se sama spremi tamo. Ostali preglednici i mobiteli to ne podržavaju,
+ * pa kopija ide u Preuzimanja kao do sada.
+ */
+export const mozeFolder = () => typeof window.showDirectoryPicker === 'function' && window.isSecureContext;
+
+function postavke(nacin, fn) {
+  return new Promise((resolve, reject) => {
+    const z = indexedDB.open('eko-farma-jezerac', 1);
+    z.onupgradeneeded = () => z.result.createObjectStore('postavke');
+    z.onerror = () => reject(z.error);
+    z.onsuccess = () => {
+      const db = z.result;
+      const t = db.transaction('postavke', nacin);
+      const r = fn(t.objectStore('postavke'));
+      t.oncomplete = () => { db.close(); resolve(r.result); };
+      t.onerror = () => { db.close(); reject(t.error); };
+    };
+  });
+}
+const zapamceniFolder = () => postavke('readonly', (s) => s.get('folderKopija')).catch(() => null);
+
+export async function imeFoldera() {
+  if (!mozeFolder()) return null;
+  return (await zapamceniFolder())?.name ?? null;
+}
+
+// Izbor foldera (samo na klik). null ako je izbor otkazan.
+export async function izaberiFolder() {
+  let h;
+  try {
+    h = await window.showDirectoryPicker({ id: 'kopije-troskova', mode: 'readwrite', startIn: 'documents' });
+  } catch (err) {
+    if (err?.name === 'AbortError') return null;
+    throw err;
+  }
+  await postavke('readwrite', (s) => s.put(h, 'folderKopija'));
+  return h;
+}
+
+// Poziva se odmah na klik, prije učitavanja troškova (izbor foldera i dozvola traže klik).
+// Vraća { folder } (null = Preuzimanja) ili { otkazano: true } ako vlasnik zatvori izbor foldera.
+export async function folderZaKopiju({ pitaj = true } = {}) {
+  if (!mozeFolder()) return { folder: null };
+  let h = await zapamceniFolder();
+  if (!h) {
+    if (!pitaj) return { folder: null };
+    h = await izaberiFolder().catch((err) => { console.warn(err); return undefined; });
+    if (h === null) return { otkazano: true };
+    return { folder: h || null };
+  }
+  try {
+    const dozvola = { mode: 'readwrite' };
+    if ((await h.queryPermission(dozvola)) === 'granted' || (await h.requestPermission(dozvola)) === 'granted') return { folder: h };
+  } catch (err) { console.warn(err); }
+  return { folder: null, bezDozvole: true };
+}
+
+// Spremi kopiju u folder ili, ako folder nije dostupan, u Preuzimanja.
+export async function spremiKopiju(redovi, folder, ime = 'troskovi-kopija') {
+  const sada = new Date();
+  const datoteka = `${ime}-${oznaka(sada)}.json`;
+  const sadrzaj = sadrzajKopije(redovi, sada);
+  if (folder) {
+    try {
+      const f = await folder.getFileHandle(datoteka, { create: true });
+      const w = await f.createWritable();
+      await w.write(sadrzaj);
+      await w.close();
+      return { sada, datoteka, folder: folder.name };
+    } catch (err) {
+      console.warn('Folder za kopije nije dostupan, kopija ide u Preuzimanja', err);
+    }
+  }
+  preuzmi(datoteka, sadrzaj, 'application/json');
+  return { sada, datoteka, folder: null, greskaFoldera: !!folder };
+}
+
+export const porukaKopije = (k) => (k.folder ? `Kopija spremljena u folder „${k.folder}”` : `Kopija preuzeta u Preuzimanja${k.greskaFoldera ? ' (folder nije dostupan)' : ''}`);
+
 // CSV za Excel s bosanskim postavkama: tačka-zarez između kolona, decimalni zarez, UTF-8 (č, ć, đ, š, ž).
 export function preuzmiExcel(redovi) {
   const sve = redovi.map(cistRed).sort(poRedu);

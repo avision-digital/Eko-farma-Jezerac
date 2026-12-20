@@ -20,21 +20,22 @@ export const vrstaNaziv = (pr) => VRSTE[vrstaOd(pr)] ?? String(pr ?? '');
 export const VRSTA_OZNAKA = { p: 'pb', r: 'rb' };
 
 export const KOLONE = [
-  // w = udio u širini ekrana, min = najmanja širina u px (da stane naslov u jednom redu i sadržaj).
-  { k: 'datum', naslov: 'Datum', w: 82, min: 72, tip: 'datum' },
+  // w = udio u širini ekrana, min = najmanja širina u px (da stane naslov u jednom redu i sadržaj),
+  // mob = najmanja širina na mobitelu (tamo se tabela skrola u stranu, pa tekst može biti širi).
+  { k: 'datum', naslov: 'Datum', w: 82, min: 70, mob: 72, tip: 'datum' },
   { k: 'bdk', naslov: 'Broj r/n', w: 120, min: 66, tip: 'tekst', max: 50 },
-  { k: 'opis', naslov: 'Opis', w: 190, min: 96, tip: 'combo', max: 200 },
+  { k: 'opis', naslov: 'Opis', w: 190, min: 78, mob: 96, tip: 'combo', max: 200 },
   { k: 'pr', naslov: 'Vrsta', w: 62, min: 62, tip: 'vrsta', prikaz: vrstaNaziv },
   { k: 'kol', naslov: 'Količina', w: 66, min: 68, tip: 'broj', prikaz: broj },
-  { k: 'jm', naslov: 'JM', w: 56, min: 56, tip: 'tekst', max: 50 },
+  { k: 'jm', naslov: 'Jedinica mjere', w: 84, min: 106, tip: 'tekst', max: 50 },
   { k: 'cjn', naslov: 'Cijena', w: 70, min: 60, tip: 'broj', prikaz: fiksno },
   { k: 'iznos', naslov: 'Iznos', w: 84, min: 74, tip: 'racun', racun: (r) => mul(r.cjn, r.kol), prikaz: fiksno, zbir: true },
   { k: 'isplata', naslov: 'Plaćeno', w: 84, min: 74, tip: 'broj', prikaz: fiksno, zbir: true },
   { k: 'nije', naslov: 'Nije plaćeno', w: 92, min: 92, tip: 'racun', racun: (r) => sub(mul(r.cjn, r.kol), r.isplata), prikaz: fiksno, zbir: true },
-  { k: 'tdk', naslov: 'Konto', w: 124, min: 84, tip: 'combo', max: 50 },
-  { k: 'dob', naslov: 'Dobavljač', w: 170, min: 96, tip: 'combo', max: 50 },
-  { k: 'nisp', naslov: 'Način isplate', w: 100, min: 96, tip: 'combo', max: 50 },
-  { k: 'iz1', naslov: 'Iz prihoda', w: 84, min: 82, tip: 'broj', prikaz: fiksno, zbir: true },
+  { k: 'tdk', naslov: 'Konto', w: 124, min: 74, mob: 84, tip: 'combo', max: 50 },
+  { k: 'dob', naslov: 'Dobavljač', w: 170, min: 84, mob: 96, tip: 'combo', max: 50 },
+  { k: 'nisp', naslov: 'Način isplate', w: 100, min: 94, mob: 96, tip: 'combo', max: 50 },
+  { k: 'iz1', naslov: 'Iz prihoda', w: 84, min: 76, mob: 82, tip: 'broj', prikaz: fiksno, zbir: true },
   { k: 'iz2', naslov: 'Hujdur', w: 80, min: 74, tip: 'broj', prikaz: fiksno, zbir: true },
   { k: 'iz3', naslov: 'Fulurija', w: 80, min: 70, tip: 'broj', prikaz: fiksno, zbir: true },
 ];

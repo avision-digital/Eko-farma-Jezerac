@@ -4,7 +4,7 @@ import { napraviTabelu } from './tabela.js';
 import { napraviPregled } from './pregled.js';
 import { prijavaGreska } from './prijava.js';
 import { napraviStatus, napraviPotvrdu } from './ui.js';
-import { preuzmiKopiju, danaOd, dana, PODSJETI_DANA } from './kopija.js';
+import { danaOd, dana, PODSJETI_DANA, folderZaKopiju, spremiKopiju, porukaKopije } from './kopija.js';
 import { napraviKalkulator } from './kalkulator.js';
 
 const $ = (s) => document.querySelector(s);
@@ -100,12 +100,14 @@ $('[data-podsjetnik-preuzmi]').addEventListener('click', async (e) => {
   const btn = e.currentTarget;
   tabela.potvrdiPolje();
   btn.disabled = true;
+  const cilj = await folderZaKopiju();
+  if (cilj.otkazano) { btn.disabled = false; status('Kopija nije spremljena: folder nije izabran', true); return; }
   status('Pravim kopiju…');
   try {
     const redovi = await p.ucitajTroskove();
-    const sada = preuzmiKopiju(redovi);
-    await p.spremiMeta({ zadnjaKopija: sada.toISOString(), redova: redovi.length });
-    status('Kopija preuzeta');
+    const k = await spremiKopiju(redovi, cilj.folder);
+    await p.spremiMeta({ zadnjaKopija: k.sada.toISOString(), redova: redovi.length });
+    status(porukaKopije(k));
     $('[data-podsjetnik]').hidden = true;
   } catch (err) {
     console.error(err);

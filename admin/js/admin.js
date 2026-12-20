@@ -10,7 +10,7 @@ import { prijavaGreska } from './prijava.js';
 import { napraviStatus, napraviPotvrdu } from './ui.js';
 import { pripremiSliku } from './slike.js';
 import { escapeHtml, cijeli, unesiBroj } from './format.js';
-import { preuzmiKopiju, preuzmiExcel, procitajKopiju, opisRedova, danaOd, dana, PODSJETI_DANA } from './kopija.js';
+import { preuzmiExcel, procitajKopiju, opisRedova, danaOd, dana, PODSJETI_DANA, mozeFolder, imeFoldera, izaberiFolder, folderZaKopiju, spremiKopiju, porukaKopije } from './kopija.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -437,7 +437,36 @@ async function prikaziKopiju() {
     console.error(err);
     el.textContent = '';
   }
+  prikaziFolder();
 }
+
+// Gdje se spremaju kopije: izabrani folder (Chrome i Edge na računaru) ili Preuzimanja.
+async function prikaziFolder() {
+  const tekst = $('[data-kopija-folder-tekst]');
+  const btn = $('[data-kopija-folder]');
+  if (!mozeFolder()) {
+    tekst.textContent = 'Ovaj preglednik sprema kopije u Preuzimanja. Folder se može izabrati u Chrome-u ili Edge-u na računaru.';
+    btn.hidden = true;
+    return;
+  }
+  const ime = await imeFoldera();
+  tekst.innerHTML = ime
+    ? `Kopije se spremaju u folder <b>${escapeHtml(ime)}</b>.`
+    : 'Folder za kopije još nije izabran. Pri prvoj kopiji izaberite folder (npr. na USB-u ili u Google Driveu).';
+  btn.textContent = ime ? 'Promijeni folder' : 'Izaberi folder';
+  btn.hidden = false;
+}
+
+$('[data-kopija-folder]').addEventListener('click', async () => {
+  try {
+    const h = await izaberiFolder();
+    if (h) status(`Kopije će se spremati u folder „${h.name}”`);
+  } catch (err) {
+    console.error(err);
+    status('Folder nije izabran', true);
+  }
+  prikaziFolder();
+});
 
 async function preuzmiIzCrma(btn, fn) {
   btn.disabled = true;
@@ -445,7 +474,7 @@ async function preuzmiIzCrma(btn, fn) {
   try {
     const redovi = await p.ucitajTroskove();
     if (!redovi.length) { status('U CRM-u nema troškova', true); return null; }
-    fn(redovi);
+    await fn(redovi);
     status('Kopija preuzeta');
     return redovi;
   } catch (err) {
@@ -458,10 +487,16 @@ async function preuzmiIzCrma(btn, fn) {
 }
 
 $('[data-kopija]').addEventListener('click', async (e) => {
-  let sada;
-  const redovi = await preuzmiIzCrma(e.currentTarget, (r) => { sada = preuzmiKopiju(r); });
+  const btn = e.currentTarget;
+  btn.disabled = true;
+  const cilj = await folderZaKopiju();
+  btn.disabled = false;
+  if (cilj.otkazano) { status('Kopija nije spremljena: folder nije izabran', true); return; }
+  let k;
+  const redovi = await preuzmiIzCrma(btn, async (r) => { k = await spremiKopiju(r, cilj.folder); });
   if (!redovi) return;
-  await p.spremiMeta({ zadnjaKopija: sada.toISOString(), redova: redovi.length }).catch(console.error);
+  status(porukaKopije(k));
+  await p.spremiMeta({ zadnjaKopija: k.sada.toISOString(), redova: redovi.length }).catch(console.error);
   prikaziKopiju();
 });
 $('[data-kopija-excel]').addEventListener('click', (e) => preuzmiIzCrma(e.currentTarget, preuzmiExcel));
@@ -484,7 +519,7 @@ $('[data-vrati]').addEventListener('change', async (e) => {
     ? ` U CRM-u je sada ${opisRedova(trenutni)} Sve to će biti zamijenjeno, a prije toga se preuzima kopija trenutnog stanja.`
     : '';
   if (!(await potvrdi('Vratiti troškove iz kopije?', `${odakle}: ${sazetak}${upozorenje}`, 'Vrati'))) return;
-  if (trenutni.length) preuzmiKopiju(trenutni, 'troskovi-prije-vracanja');
+  if (trenutni.length) await spremiKopiju(trenutni, (await folderZaKopiju({ pitaj: false })).folder, 'troskovi-prije-vracanja');
   status('Vraćam…');
   try {
     await p.uvezi(k.redovi);

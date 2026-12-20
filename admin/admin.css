@@ -77,7 +77,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .grid-wrap { position: relative; flex: 1; overflow: auto; overscroll-behavior: contain; background: var(--white); }
 /* Tab Troškovi: stranica se ne pomjera ni na kraju tabele, skrola se samo tabela. */
 html.u-tabeli, html.u-tabeli body { height: 100%; overflow: hidden; overscroll-behavior: none; }
-.grid { --skala: 1; position: relative; width: 100%; }
+.grid { --skala: 1; --mob: 0; position: relative; width: 100%; }
 .g-row { display: grid; grid-template-columns: var(--cols); height: var(--row); }
 .g-head { position: sticky; top: 0; z-index: 3; background: var(--beige); box-shadow: 0 1px 0 var(--line); }
 .g-head .g-row { height: auto; }
@@ -123,7 +123,7 @@ html.u-tabeli, html.u-tabeli body { height: 100%; overflow: hidden; overscroll-b
 .zb-traka::-webkit-scrollbar { height: 6px; }
 .zb-traka::-webkit-scrollbar-track { background: transparent; }
 .zb-traka::-webkit-scrollbar-thumb { min-width: 40px; border: 0; background: rgb(28 71 39 / .35); }
-.zb-okvir { flex: 1; min-width: 0; --skrol-bg: var(--mint); --skrol-sjena: rgb(47 125 63 / .16); }
+.zb-okvir { flex: 1; min-width: 0; --skrol-bg: var(--mint); --skrol-sjena: rgb(224 233 207 / 0); }
 
 /* Traka koja se skrola vodoravno: sjena na strani gdje ima još sadržaja (klase ima-lijevo / ima-desno postavlja JS). */
 .skrol-okvir { position: relative; }
@@ -301,6 +301,10 @@ html.u-tabeli, html.u-tabeli body { height: 100%; overflow: hidden; overscroll-b
 .card > .btn { margin-top: 14px; }
 .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 .card .sub.is-warn { color: #a34e00; font-weight: 700; }
+.kopija-folder b { color: var(--forest); }
+.tekst-btn { padding: 0; border: 0; background: none; color: var(--green); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.tekst-btn:hover { color: var(--orange); }
+.tekst-btn[hidden] { display: none; }
 .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 14px; }
 .form-row-5 { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
 .input.is-error { border-color: var(--error); background: #fdf1ec; }
@@ -451,6 +455,7 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-size
 
 /* Mobitel: gore logo, CRM, Admin i Odjava; red ispod su tabovi Troškovi i Pregled. */
 @media (max-width: 760px) {
+  .grid { --mob: 1; }
   .bar { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "logo desno" "tabovi tabovi"; gap: 8px 10px; padding: 8px 12px 0; }
   .bar-logo { grid-area: logo; }
   .bar-logo img { height: 30px; }
