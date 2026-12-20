@@ -473,7 +473,7 @@ async function preuzmiIzCrma(btn, fn) {
   status('Pravim kopiju…');
   try {
     const redovi = await p.ucitajTroskove();
-    if (!redovi.length) { status('U CRM-u nema troškova', true); return null; }
+    if (!redovi.length) { status('U Finansijama nema stavki', true); return null; }
     await fn(redovi);
     status('Kopija preuzeta');
     return redovi;
@@ -512,19 +512,19 @@ $('[data-vrati]').addEventListener('change', async (e) => {
   let k;
   try { k = procitajKopiju(await file.text()); } catch (err) { info.textContent = err.message; return; }
   let trenutni;
-  try { trenutni = await p.ucitajTroskove(); } catch (err) { console.error(err); info.textContent = 'Troškovi u CRM-u se ne mogu učitati, provjerite internet. Ništa nije promijenjeno.'; return; }
+  try { trenutni = await p.ucitajTroskove(); } catch (err) { console.error(err); info.textContent = 'Finansije u CRM-u se ne mogu učitati, provjerite internet. Ništa nije promijenjeno.'; return; }
   const odakle = k.izvor === 'kopija' ? `Kopija od ${kada(k.napravljeno)}` : 'Izvoz iz Accessa';
   const sazetak = opisRedova(k.redovi);
   const upozorenje = trenutni.length
     ? ` U CRM-u je sada ${opisRedova(trenutni)} Sve to će biti zamijenjeno, a prije toga se preuzima kopija trenutnog stanja.`
     : '';
-  if (!(await potvrdi('Vratiti troškove iz kopije?', `${odakle}: ${sazetak}${upozorenje}`, 'Vrati'))) return;
-  if (trenutni.length) await spremiKopiju(trenutni, (await folderZaKopiju({ pitaj: false })).folder, 'troskovi-prije-vracanja');
+  if (!(await potvrdi('Vratiti finansije iz kopije?', `${odakle}: ${sazetak}${upozorenje}`, 'Vrati'))) return;
+  if (trenutni.length) await spremiKopiju(trenutni, (await folderZaKopiju({ pitaj: false })).folder, 'finansije-prije-vracanja');
   status('Vraćam…');
   try {
     await p.uvezi(k.redovi);
     info.textContent = `Vraćeno: ${sazetak} Isti zbirovi su sada u karticama ispod tabele u CRM-u.`;
-    status('Troškovi vraćeni');
+    status('Finansije vraćene');
   } catch (err) {
     console.error(err);
     status('Vraćanje nije uspjelo', true);

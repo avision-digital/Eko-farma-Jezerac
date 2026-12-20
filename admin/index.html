@@ -40,7 +40,7 @@
           <p class="sub" data-objava-stanje>Promjene se spremaju same. Na stranici se pojave kad pritisnete „Objavi”.</p>
         </div>
         <div class="admin-actions">
-          <a class="btn btn-orange btn-big" href="/admin/crm.html">CRM: troškovi i pregled</a>
+          <a class="btn btn-orange btn-big" href="/admin/crm.html">CRM: finansije i pregled</a>
           <button class="btn btn-big" type="button" data-objavi>Objavi na stranici</button>
         </div>
       </section>
@@ -112,8 +112,8 @@
       </section>
 
       <section class="card" aria-labelledby="h-kopija">
-        <h2 id="h-kopija">Rezervna kopija troškova</h2>
-        <p class="sub">Svi troškovi iz CRM-a u jednoj datoteci. Preuzmite je bar jednom sedmično i sačuvajte i van ovog računara (USB, e-mail sebi). Iz nje se CRM vraća tačno kakav je bio.</p>
+        <h2 id="h-kopija">Rezervna kopija finansija</h2>
+        <p class="sub">Sve finansije iz CRM-a u jednoj datoteci. Preuzmite je bar jednom sedmično i sačuvajte i van ovog računara (USB, e-mail sebi). Iz nje se CRM vraća tačno kakav je bio.</p>
         <div class="btn-row">
           <button class="btn" type="button" data-kopija>Preuzmi kopiju</button>
           <button class="btn btn-ghost" type="button" data-kopija-excel>Preuzmi za Excel</button>
@@ -121,7 +121,7 @@
         <p class="sub" data-kopija-info></p>
         <p class="sub kopija-folder"><span data-kopija-folder-tekst></span> <button type="button" class="tekst-btn" data-kopija-folder hidden>Izaberi folder</button></p>
         <h3>Vraćanje iz kopije</h3>
-        <p class="sub">Samo ako su troškovi izgubljeni ili greškom obrisani. Sve u CRM-u se zamijeni sadržajem datoteke, a prije toga se sama spremi kopija trenutnog stanja. Prima i izvoz iz Accessa (<code>scripts/access-izvoz.ps1</code>).</p>
+        <p class="sub">Samo ako su podaci u Finansijama izgubljeni ili greškom obrisani. Sve u CRM-u se zamijeni sadržajem datoteke, a prije toga se sama spremi kopija trenutnog stanja. Prima i izvoz iz Accessa (<code>scripts/access-izvoz.ps1</code>).</p>
         <label class="btn btn-ghost file-btn">Vrati iz kopije<input type="file" accept="application/json,.json" data-vrati hidden></label>
         <p class="sub" data-vrati-info></p>
       </section>
@@ -138,6 +138,6 @@
   </dialog>
 
   <script src="/js/config.js"></script>
-  <script type="module" src="/admin/js/admin.js?v=7"></script>
+  <script type="module" src="/admin/js/admin.js?v=8"></script>
 </body>
 </html>

@@ -92,8 +92,8 @@ async function podsjetnik() {
   el.hidden = !treba;
   if (treba) {
     $('[data-podsjetnik-tekst]').textContent = n === null
-      ? 'Rezervna kopija troškova još nije preuzeta.'
-      : `Zadnja rezervna kopija troškova je od prije ${dana(n)}.`;
+      ? 'Rezervna kopija finansija još nije preuzeta.'
+      : `Zadnja rezervna kopija finansija je od prije ${dana(n)}.`;
   }
 }
 $('[data-podsjetnik-preuzmi]').addEventListener('click', async (e) => {

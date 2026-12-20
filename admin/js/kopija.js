@@ -71,7 +71,7 @@ export function sadrzajKopije(redovi, sada = new Date()) {
   return `${glava.slice(0, -2)},\n  "redovi": [\n${sve.map((r) => `    ${JSON.stringify(r)}`).join(',\n')}\n  ]\n}\n`;
 }
 
-export function preuzmiKopiju(redovi, ime = 'troskovi-kopija') {
+export function preuzmiKopiju(redovi, ime = 'finansije-kopija') {
   const sada = new Date();
   preuzmi(`${ime}-${oznaka(sada)}.json`, sadrzajKopije(redovi, sada), 'application/json');
   return sada;
@@ -137,7 +137,7 @@ export async function folderZaKopiju({ pitaj = true } = {}) {
 }
 
 // Spremi kopiju u folder ili, ako folder nije dostupan, u Preuzimanja.
-export async function spremiKopiju(redovi, folder, ime = 'troskovi-kopija') {
+export async function spremiKopiju(redovi, folder, ime = 'finansije-kopija') {
   const sada = new Date();
   const datoteka = `${ime}-${oznaka(sada)}.json`;
   const sadrzaj = sadrzajKopije(redovi, sada);
@@ -174,7 +174,7 @@ export function preuzmiExcel(redovi) {
   for (const r of sve) linije.push(KOLONE.map((c) => celija(r, c)));
   const zbir = (c) => zaokruzi(sve.reduce((t, r) => t + (vrijednost(r, c) ?? 0), 0));
   linije.push(KOLONE.map((c, i) => (i === 0 ? 'Ukupno' : c.zbir ? c.prikaz(zbir(c)) : '')));
-  preuzmi(`troskovi-${oznaka(new Date())}.csv`, `\uFEFF${linije.map((l) => l.map(polje).join(';')).join('\r\n')}\r\n`, 'text/csv;charset=utf-8');
+  preuzmi(`finansije-${oznaka(new Date())}.csv`, `\uFEFF${linije.map((l) => l.map(polje).join(';')).join('\r\n')}\r\n`, 'text/csv;charset=utf-8');
 }
 
 function provjeriRed(r, i) {
@@ -199,8 +199,8 @@ function provjeriRed(r, i) {
  */
 export function procitajKopiju(tekst) {
   let d;
-  try { d = JSON.parse(tekst); } catch { throw new Error('Ovo nije rezervna kopija troškova.'); }
-  if (!d || !Array.isArray(d.redovi) || !d.redovi.length) throw new Error('U ovoj datoteci nema troškova.');
+  try { d = JSON.parse(tekst); } catch { throw new Error('Ovo nije rezervna kopija finansija.'); }
+  if (!d || !Array.isArray(d.redovi) || !d.redovi.length) throw new Error('U ovoj datoteci nema stavki.');
 
   if (d.vrsta === VRSTA) {
     const redovi = d.redovi.map(provjeriRed);
@@ -216,5 +216,5 @@ export function procitajKopiju(tekst) {
     const redovi = d.redovi.map((r, i) => provjeriRed({ ...r, id: `r${r.rb ?? i + 1}`, rb: r.rb ?? i + 1 }, i));
     return { izvor: 'access', napravljeno: d.izvezeno, redovi };
   }
-  throw new Error('Ovo nije rezervna kopija troškova ni izvoz iz Accessa.');
+  throw new Error('Ovo nije rezervna kopija finansija ni izvoz iz Accessa.');
 }
