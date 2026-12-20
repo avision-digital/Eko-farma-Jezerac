@@ -19,6 +19,10 @@ export const vrstaNaziv = (pr) => VRSTE[vrstaOd(pr)] ?? String(pr ?? '');
 // Nova vrijednost kad se vrsta promijeni u CRM-u: najčešće oznake iz Accessa.
 export const VRSTA_OZNAKA = { p: 'pb', r: 'rb' };
 
+// Pune riječi za skraćenice jedinica mjere, za menije. U podacima ostaju skraćenice kao u Accessu.
+export const JEDINICE = { ško: 'školjka', rn: 'račun', pak: 'paket', kom: 'komad', kg: 'kilogram', m: 'metar' };
+export const nazivJedinice = (v) => JEDINICE[String(v ?? '').trim().toLowerCase()] ?? v;
+
 export const KOLONE = [
   // w = udio u širini ekrana, min = najmanja širina u px (da stane naslov u jednom redu i sadržaj),
   // mob = najmanja širina na mobitelu (tamo se tabela skrola u stranu, pa tekst može biti širi).

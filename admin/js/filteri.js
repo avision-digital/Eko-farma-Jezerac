@@ -4,7 +4,7 @@
  * Tekst: kvačice na vrijednostima ili pretraga dijela teksta (radi i * i ? kao u Accessu).
  * Brojevi: veće od 0, jednako 0, manje od 0 ili raspon od-do.
  */
-import { kolona, vrijednost, vrstaOd, VRSTE } from './kolone.js';
+import { kolona, vrijednost, vrstaOd, VRSTE, nazivJedinice } from './kolone.js';
 import { Kalendar } from './kalendar.js';
 import { prikaziDatum, unesiDatum, unesiBroj, broj, cijeli, escapeHtml, like } from './format.js';
 
@@ -87,12 +87,18 @@ export function provjera(filteri) {
     }
     if (f.vrijednosti.length) { const skup = new Set(f.vrijednosti); return (r) => skup.has(vrijednostZaFilter(r, c, t)); }
     const nadji = pretraga(f.trazi);
+    if (c.k === 'jm') return (r) => { const v = vrijednostZaFilter(r, c, t); return nadji(v) || nadji(nazivJedinice(v)); };
     return (r) => nadji(vrijednostZaFilter(r, c, t));
   });
   return (r) => testovi.every((test) => test(r));
 }
 
-const nazivVrijednosti = (t, v) => (t === 'vrsta' ? (VRSTE[v] ?? '(prazno)') : (v === '' ? '(prazno)' : v));
+// Naziv vrijednosti u meniju: Prihod/Rashod za vrstu, puna riječ za jedinicu mjere (kg → kilogram).
+const nazivVrijednosti = (t, v, k) => {
+  if (t === 'vrsta') return VRSTE[v] ?? '(prazno)';
+  if (v === '') return '(prazno)';
+  return k === 'jm' ? nazivJedinice(v) : v;
+};
 
 export function opisFiltera(f) {
   const t = vrstaFiltera(kolona(f.k));
@@ -110,8 +116,9 @@ export function opisFiltera(f) {
     else if (f.max != null) d.push(`do ${broj(f.max)}`);
     return d.join(', ') || 'Sve';
   }
-  if (f.vrijednosti.length === 1) return nazivVrijednosti(t, f.vrijednosti[0]);
-  if (f.vrijednosti.length > 1) return t === 'vrsta' ? f.vrijednosti.map((v) => nazivVrijednosti(t, v)).join(', ') : `${f.vrijednosti.length} odabrano`;
+  const nazivi = [...new Set(f.vrijednosti.map((v) => nazivVrijednosti(t, v, f.k)))];
+  if (nazivi.length === 1) return nazivi[0];
+  if (nazivi.length > 1) return t === 'vrsta' ? nazivi.join(', ') : `${nazivi.length} odabrano`;
   if (f.trazi) return `„${f.trazi}”`;
   return 'Sve';
 }
@@ -240,8 +247,18 @@ export class FilterMeni {
     for (const v of this.f.vrijednosti) if (!n.has(v)) n.set(v, 0);
     let vrijednosti = [...n.keys()];
     if (this.t === 'vrsta') vrijednosti = ['p', 'r', ''].filter((v) => n.has(v));
-    else vrijednosti.sort((a, b) => (a === '') - (b === '') || a.localeCompare(b, 'bs'));
-    this.stavke = vrijednosti.map((v) => ({ v, n: n.get(v), naziv: nazivVrijednosti(this.t, v) }));
+    // Vrijednosti s istim nazivom su jedna stavka (npr. "ško" i " ško" su obje "školjka").
+    const grupe = new Map();
+    for (const v of vrijednosti) {
+      const naziv = nazivVrijednosti(this.t, v, this.c.k);
+      const g = grupe.get(naziv) || { naziv, vs: [], n: 0, prazno: v === '' };
+      g.vs.push(v);
+      g.n += n.get(v);
+      grupe.set(naziv, g);
+    }
+    // "(prazno)" se ne nudi u meniju (osim ako je od ranije uključeno, da se može isključiti).
+    this.stavke = [...grupe.values()].filter((g) => !g.prazno || g.vs.some((v) => this.f.vrijednosti.includes(v)));
+    if (this.t !== 'vrsta') this.stavke.sort((a, b) => a.prazno - b.prazno || a.naziv.localeCompare(b.naziv, 'bs'));
     this.el.innerHTML = `${this.t === 'tekst' ? `<div class="meni-trazi"><input type="search" data-trazi placeholder="Traži…" aria-label="Traži u koloni ${escapeHtml(this.c.naslov)}" autocomplete="off" spellcheck="false" value="${escapeHtml(this.f.trazi)}"></div>` : ''}
       <ul class="meni-lista" data-lista></ul>${this.dno()}`;
     this.crtajStavke();
@@ -252,8 +269,9 @@ export class FilterMeni {
       const cb = e.target;
       if ('sve' in cb.dataset) this.f.vrijednosti = [];
       else {
-        const v = this.vidljive[Number(cb.dataset.v)].v;
-        this.f.vrijednosti = cb.checked ? [...this.f.vrijednosti, v] : this.f.vrijednosti.filter((x) => x !== v);
+        const { vs } = this.vidljive[Number(cb.dataset.v)];
+        const bez = this.f.vrijednosti.filter((x) => !vs.includes(x));
+        this.f.vrijednosti = cb.checked ? [...bez, ...vs] : bez;
       }
       const sve = this.el.querySelector('[data-sve]');
       sve.checked = !this.f.vrijednosti.length;
@@ -266,14 +284,15 @@ export class FilterMeni {
   crtajStavke() {
     const odabrane = new Set(this.f.vrijednosti);
     const nadji = this.f.trazi ? pretraga(this.f.trazi) : null;
-    const prve = this.stavke.filter((s) => odabrane.has(s.v));
-    const ostale = this.stavke.filter((s) => !odabrane.has(s.v) && (!nadji || nadji(s.v)));
+    const ukljucena = (s) => s.vs.some((v) => odabrane.has(v));
+    const prve = this.stavke.filter(ukljucena);
+    const ostale = this.stavke.filter((s) => !ukljucena(s) && (!nadji || nadji(s.naziv) || s.vs.some((v) => nadji(v))));
     this.vidljive = [...prve, ...ostale];
     const prikaz = this.vidljive.slice(0, MAX_STAVKI);
     const visak = this.vidljive.length - prikaz.length;
     this.el.querySelector('[data-lista]').innerHTML = `
       <li><label><input type="checkbox" data-sve ${odabrane.size ? '' : 'checked'}><span>Sve</span></label></li>
-      ${prikaz.map((s, i) => `<li><label><input type="checkbox" data-v="${i}" ${odabrane.has(s.v) ? 'checked' : ''}><span>${escapeHtml(s.naziv)}</span><small>${cijeli(s.n)}</small></label></li>`).join('')}
+      ${prikaz.map((s, i) => `<li><label><input type="checkbox" data-v="${i}" ${ukljucena(s) ? 'checked' : ''}><span>${escapeHtml(s.naziv)}</span><small>${cijeli(s.n)}</small></label></li>`).join('')}
       ${visak > 0 ? `<li class="meni-napomena">Još ${cijeli(visak)}, upišite dio naziva.</li>` : ''}
       ${!this.vidljive.length ? '<li class="meni-napomena">Nema takvih vrijednosti.</li>' : ''}`;
   }
