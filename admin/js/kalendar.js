@@ -114,6 +114,13 @@ export class KalendarPolje {
     this.onPick = onPick;
     this.kal.postavi(datum);
     this.el.hidden = false;
+    this.smjesti();
+  }
+
+  // Ispod polja, ili iznad ako ispod nema mjesta.
+  smjesti() {
+    const polje = this.polje;
+    if (!polje?.isConnected) return;
     const r = polje.getBoundingClientRect();
     const w = this.el.offsetWidth;
     const h = this.el.offsetHeight;

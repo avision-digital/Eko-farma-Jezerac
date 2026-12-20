@@ -85,6 +85,7 @@ async function firebasePozadina() {
       return d.exists() ? d.data() : null;
     },
     spremiSadrzaj: (s) => fs.setDoc(fs.doc(db, 'sadrzaj', 'stranica'), s),
+    spremiObjavu: (o) => fs.setDoc(fs.doc(db, 'sadrzaj', 'objava'), o),
     async ucitajFotografije() {
       const snimak = await fs.getDocs(fs.collection(db, 'fotografije'));
       return snimak.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -117,6 +118,7 @@ function probnaPozadina() {
     async spremiMeta(m) { pisi('meta', { ...citaj('meta', {}), ...m }); },
     async ucitajSadrzaj() { return citaj('sadrzaj', null); },
     async spremiSadrzaj(s) { pisi('sadrzaj', s); },
+    async spremiObjavu(o) { pisi('objava', o); },
     async ucitajFotografije() { return citaj('fotografije', []); },
     async spremiFotografiju(f) { const sve = citaj('fotografije', []).filter((x) => x.id !== f.id); sve.push(f); pisi('fotografije', sve); },
     async obrisiFotografiju(id) { pisi('fotografije', citaj('fotografije', []).filter((x) => x.id !== id)); },

@@ -2,6 +2,12 @@
 (function () {
   'use strict';
 
+  /* ---------- Loader: nestane kad se stranica učita (najkasnije za 4 s) ---------- */
+
+  const ucitano = () => document.documentElement.classList.add('is-loaded');
+  if (document.readyState === 'complete') ucitano();
+  else { window.addEventListener('load', ucitano, { once: true }); setTimeout(ucitano, 4000); }
+
   const { products, whatsapp } = window.FARMA;
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];

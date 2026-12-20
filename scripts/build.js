@@ -63,7 +63,9 @@ const polja = (f = {}) => Object.fromEntries(Object.entries(f).map(([k, v]) => [
 
 async function izFirestorea(projectId) {
   const baza = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents`;
-  const r = await fetch(`${baza}/sadrzaj/stranica`);
+  // Zadnja objavljena verzija (dugme "Objavi" u adminu); stariji sadržaj bez nje: radna verzija.
+  let r = await fetch(`${baza}/sadrzaj/objava`);
+  if (r.status === 404) r = await fetch(`${baza}/sadrzaj/stranica`);
   if (r.status === 404) return { sadrzaj: null, fotografije: [] };
   if (!r.ok) throw new Error(`Firestore sadrzaj: ${r.status} ${await r.text()}`);
   const sadrzaj = polja((await r.json()).fields);

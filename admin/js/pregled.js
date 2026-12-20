@@ -1,11 +1,13 @@
 /*
- * Pregled: statistika i analitika po izboru. Period i bilo koliko filtera po kolonama troškova
- * (isti padajući meni kao u tabeli); sve brojke, graf i tabele računaju se samo za stavke koje prođu filtere.
+ * Pregled: statistika i analitika po izboru. Period se bira dugmadima (Danas, Ovaj mjesec, … Sve) ili upisom
+ * od-do s kalendarom; uz to bilo koliko filtera po kolonama troškova (isti padajući meni kao u tabeli).
+ * Sve brojke, graf i tabele računaju se samo za stavke koje prođu period i filtere.
  * Izvještaj po kontima je isti kao "troskovi1" u Accessu. Prihod je vrsta pb/pbd, rashod rb/rbd.
  */
 import { KOLONE, kolona, vrstaOd } from './kolone.js';
 import { FilterMeni, prazanFilter, provjera, aktivan, opisFiltera, osvjeziPeriod, periodi } from './filteri.js';
-import { km, kratko, broj, cijeli, escapeHtml } from './format.js';
+import { km, kratko, broj, cijeli, escapeHtml, prikaziDatum, unesiDatum } from './format.js';
+import { KalendarPolje } from './kalendar.js';
 
 const MJESECI = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
 const KLJUC = 'crm-analitika';
@@ -123,8 +125,14 @@ function ucitaj() {
 
 export function napraviPregled(el, dohvatiRedove) {
   const meni = new FilterMeni();
+  const kalendar = new KalendarPolje();
+  let sirina = window.innerWidth;
+  window.addEventListener('scroll', () => { if (kalendar.otvoren) kalendar.smjesti(); }, { passive: true });
+  window.addEventListener('resize', () => {
+    if (window.innerWidth !== sirina) { sirina = window.innerWidth; kalendar.zatvori(); } else if (kalendar.otvoren) kalendar.smjesti();
+  });
   const godina = periodi().find((p) => p.k === 'godina');
-  // Prvi filter je uvijek period (datum); ostali se dodaju po želji.
+  // Prvi filter je uvijek period (datum, dugmad iznad); ostali se dodaju po želji.
   let filteri = ucitaj() || [{ k: 'datum', od: godina.od, do: godina.do, p: 'godina' }];
 
   const sacuvaj = () => { try { localStorage.setItem(KLJUC, JSON.stringify(filteri)); } catch { /* bez spremanja */ } };
@@ -135,20 +143,84 @@ export function napraviPregled(el, dohvatiRedove) {
         <div><h1>Pregled</h1><p class="sub" data-sazetak></p></div>
         <button class="btn btn-ghost print-btn" type="button" data-print>Ispiši</button>
       </div>
+      <div class="period">
+        <div class="chips" role="group" aria-label="Period">${periodi().map((x) => `<button class="chip" type="button" data-period="${x.k}" aria-pressed="false">${x.naziv}</button>`).join('')}</div>
+        <div class="period-od-do">
+          <label>Od <input data-p="od" placeholder="dd.mm.gg" autocomplete="off" aria-label="Period od"></label>
+          <label>Do <input data-p="do" placeholder="dd.mm.gg" autocomplete="off" aria-label="Period do"></label>
+        </div>
+      </div>
       <div class="af" role="group" aria-label="Filteri za analitiku" data-af></div>
       <div data-rez></div>`;
     el.querySelector('[data-print]').addEventListener('click', () => window.print());
+    el.querySelectorAll('[data-period]').forEach((b) => b.addEventListener('click', () => {
+      const x = periodi().find((p) => p.k === b.dataset.period);
+      filteri[0] = { k: 'datum', od: x.od, do: x.do, p: x.k };
+      kalendar.zatvori();
+      osvjeziPeriod();
+      promjena(false);
+    }));
+    el.querySelectorAll('[data-p]').forEach(vezatiDatum);
+    osvjeziPeriod();
     crtajFiltere();
     crtajRezultate();
   }
 
+  // Dugme perioda koje odgovara trenutnom od-do je uključeno; polja Od i Do uvijek pokazuju period.
+  function osvjeziPeriod() {
+    const f = filteri[0];
+    const x = periodi().find((p) => (f.p ? p.k === f.p : p.od === (f.od || '') && p.do === (f.do || '')));
+    el.querySelectorAll('[data-period]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.period === x?.k)));
+    el.querySelectorAll('[data-p]').forEach((input) => {
+      if (document.activeElement !== input) input.value = prikaziDatum(f[input.dataset.p]);
+      input.classList.remove('is-error');
+      input.classList.toggle('is-on', !x && !!f[input.dataset.p]);
+    });
+  }
+
+  // Od / Do: upis (18.12.26, 18.12 ili 18) ili izbor u kalendaru koji se otvori klikom na polje.
+  function vezatiDatum(input) {
+    const kraj = input.dataset.p;
+    const primijeni = (iso) => {
+      const f = { k: 'datum', od: filteri[0].od || '', do: filteri[0].do || '' };
+      f[kraj] = iso || '';
+      if (f.od && f.do && f.od > f.do) [f.od, f.do] = [f.do, f.od];
+      filteri[0] = f;
+      input.value = prikaziDatum(f[kraj]);
+      osvjeziPeriod();
+      promjena(false);
+    };
+    const potvrdi = () => {
+      const p = unesiDatum(input.value);
+      if (p.greska) { input.classList.add('is-error'); return; }
+      if ((p.vrijednost || '') !== (filteri[0][kraj] || '')) primijeni(p.vrijednost);
+      else input.value = prikaziDatum(p.vrijednost);
+    };
+    const otvori = () => {
+      const p = unesiDatum(input.value);
+      kalendar.otvori(input, p.vrijednost || filteri[0][kraj] || null, (v) => { kalendar.zatvori(); primijeni(v); });
+    };
+    input.addEventListener('focus', otvori);
+    input.addEventListener('click', () => { if (kalendar.polje !== input) otvori(); });
+    input.addEventListener('input', () => {
+      input.classList.remove('is-error');
+      const p = unesiDatum(input.value);
+      if (p.vrijednost && kalendar.polje === input) kalendar.kal.postavi(p.vrijednost);
+    });
+    input.addEventListener('blur', () => { if (kalendar.polje === input) kalendar.zatvori(); potvrdi(); });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); kalendar.zatvori(); potvrdi(); }
+      if (e.key === 'Escape') { kalendar.zatvori(); input.value = prikaziDatum(filteri[0][kraj]); input.classList.remove('is-error'); }
+    });
+  }
+
   function crtajFiltere() {
     const af = el.querySelector('[data-af]');
-    af.innerHTML = `${filteri.map((f, i) => `
-      <span class="af-chip ${i && aktivan(f) ? 'is-on' : ''}">
-        <button type="button" class="af-btn" data-af-i="${i}" aria-haspopup="dialog"><small>${i ? kolona(f.k).naslov : 'Period'}</small><span>${escapeHtml(opisFiltera(f))}</span></button>
-        ${i ? `<button type="button" class="af-x" data-af-x="${i}" aria-label="Ukloni filter ${kolona(f.k).naslov}" title="Ukloni filter">×</button>` : ''}
-      </span>`).join('')}
+    af.innerHTML = `${filteri.map((f, i) => (i === 0 ? '' : `
+      <span class="af-chip ${aktivan(f) ? 'is-on' : ''}">
+        <button type="button" class="af-btn" data-af-i="${i}" aria-haspopup="dialog"><small>${kolona(f.k).naslov}</small><span>${escapeHtml(opisFiltera(f))}</span></button>
+        <button type="button" class="af-x" data-af-x="${i}" aria-label="Ukloni filter ${kolona(f.k).naslov}" title="Ukloni filter">×</button>
+      </span>`)).join('')}
       <button type="button" class="af-dodaj" data-af-dodaj aria-haspopup="dialog">+ Dodaj filter</button>
       ${filteri.length > 1 ? '<button type="button" class="af-ponisti" data-af-ponisti>Ukloni sve filtere</button>' : ''}`;
     af.querySelectorAll('[data-af-i]').forEach((b) => b.addEventListener('click', () => otvoriFilter(Number(b.dataset.afI), b)));
@@ -185,7 +257,7 @@ export function napraviPregled(el, dohvatiRedove) {
       onChange: (nf) => {
         filteri[i] = nf;
         sidro.querySelector('span').textContent = opisFiltera(nf);
-        sidro.parentElement.classList.toggle('is-on', i > 0 && aktivan(nf));
+        sidro.parentElement.classList.toggle('is-on', aktivan(nf));
         promjena(false);
       },
       // Filter bez izbora se ukloni kad se meni zatvori.

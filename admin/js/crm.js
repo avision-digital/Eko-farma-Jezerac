@@ -36,6 +36,10 @@ const tabela = napraviTabelu({
 const pregled = napraviPregled($('[data-pregled]'), () => tabela.redovi());
 const kalkulator = napraviKalkulator();
 
+// Visina gornje trake (na mobitelu ima dva reda) za visinu tabele.
+const traka = document.querySelector('.bar');
+new ResizeObserver(() => document.documentElement.style.setProperty('--bar-h', `${traka.offsetHeight}px`)).observe(traka);
+
 let ucitano = false;
 p.pratiPrijavu(async (korisnik) => {
   $('[data-login]').hidden = !!korisnik;

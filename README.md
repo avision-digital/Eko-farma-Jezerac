@@ -45,11 +45,12 @@ Dugme **Admin** u podnožju svih stranica vodi na `/admin/` (isto: `ekofarmajeze
 - tab **Troškovi** je ista tabela kao forma `troskovi` u Accessu: iste kolone i redoslijed, upis direktno u red, novi red na dnu; padajuće liste za opis, vrstu, konto, dobavljača i način isplate dopunjavaju unos kao u Accessu (klik na polje otvori cijelu listu), a klik na datum otvori kalendar (datum se može i upisati)
 - kolona **Vrsta** je polje `pr` iz Accessa: pb i pbd se prikazuju kao Prihod, rb i rbd kao Rashod; stare oznake ostaju u bazi, a kad se vrsta promijeni u CRM-u, upiše se pb ili rb
 - ispod naslova svake kolone je padajući filter: datum (brzi izbor perioda, od-do upisom ili klikom u kalendaru), tekst (kvačice na vrijednostima ili pretraga, radi i `*` i `?` kao u Accessu), brojevi (veće od 0, jednako 0, manje od 0, od-do)
-- zbirovi prikazanih stavki su u uskim karticama ispod tabele; uz uključen filter tu su i **Analitika za ovo** i **Poništi filtere**
+- zbirovi prikazanih stavki su u karticama u jednom redu ispod tabele (na mobitelu se traka skrola vodoravno); uz uključen filter tu su i **Analitika za ovo** i **Poništi filtere**
+- na mobitelu: gore logo, Admin i Odjava, red ispod tabovi Troškovi i Pregled
 - kretanje kao u tabeli: Tab/Enter sljedeće polje, strelice gore-dole, Esc vraća vrijednost polja; brisanje reda: klik na sivu kolonu lijevo (ili desni klik na red) pa **Obriši red**
 - svaka izmjena se odmah sprema
-- tab **Pregled**: period i proizvoljno mnogo filtera po bilo kojoj koloni (**+ Dodaj filter**, isti meni kao u tabeli; filteri ostaju zapamćeni na tom uređaju), a za stavke koje prođu filtere: prihodi, rashodi, razlika, nenaplaćeno od kupaca, neplaćeno dobavljačima, prodana jaja ili količina, graf po mjesecima, izvještaj po kontima (isti kao "Pregled troškova" u Accessu), po opisu, način isplate, odakle su plaćeni rashodi, najveći kupci i dobavljači; i za štampu
-- dugme dolje desno otvara kalkulator kao standardni Windows kalkulator (isti raspored i ponašanje: memorija MC/MR/M+/M−/MS, historija, %, ¹/ₓ, x², ²√x, +/−, ponovljeno =); tastatura radi dok je kalkulator otvoren (cifre, + − * /, Enter, Backspace, Esc = C, Delete = CE, Ctrl+C kopira rezultat, Ctrl+V lijepi broj)
+- tab **Pregled**: period (dugmad Danas, Ovaj mjesec, Prošli mjesec, Ova godina, Prošla godina, Sve, ili Od / Do upisom ili u kalendaru) i proizvoljno mnogo filtera po bilo kojoj koloni (**+ Dodaj filter**, isti meni kao u tabeli; filteri ostaju zapamćeni na tom uređaju), a za stavke koje prođu filtere: prihodi, rashodi, razlika, nenaplaćeno od kupaca, neplaćeno dobavljačima, prodana jaja ili količina, graf po mjesecima, izvještaj po kontima (isti kao "Pregled troškova" u Accessu), po opisu, način isplate, odakle su plaćeni rashodi, najveći kupci i dobavljači; i za štampu
+- dugme dolje desno otvara kalkulator (naslov Kalkulator), isti kao standardni Windows kalkulator (isti raspored i ponašanje: memorija MC/MR/M+/M−/MS, historija, %, ¹/ₓ, x², ²√x, +/−, ponovljeno =); tastatura radi dok je kalkulator otvoren (cifre, + − * /, Enter, Backspace, Esc = C, Delete = CE, Ctrl+C kopira rezultat, Ctrl+V lijepi broj)
 
 ### Prelazak s Accessa
 
@@ -87,7 +88,7 @@ Bez Firebase konfiguracije admin i CRM rade samo na `localhost` u probnom način
 
 `vercel.json` pokreće `node scripts/build.js`, koji kopira stranicu u `dist/`, iz Firestorea preuzme sadržaj iz admina (javno čitanje), upiše ga u `js/config.js` i HTML (elementi označeni s `data-uredi`, `data-telefon`, `data-email`, `data-facebook`), fotografije snimi pod novim imenom u `assets/img/admin/` i pokrene `scripts/prerender.js` nad `dist/`. Ako je nešto neispravno, izgradnja stane i ostaje prethodna verzija stranice.
 
-Dugme Objavi zove `api/objavi.js`, koji provjeri Firebase prijavu vlasnika pa pozove deploy hook.
+Dugme Objavi zove `api/objavi.js`, koji provjeri Firebase prijavu vlasnika pa pozove deploy hook. Prije toga admin upiše objavljenu verziju u `sadrzaj/objava`, a izgradnja čita nju (ako je nema, `sadrzaj/stranica`). Zato i izgradnja pokrenuta pushom na GitHub objavljuje samo ono što je vlasnik objavio, a ne nedovršene izmjene iz admina.
 
 Lokalna proba izgradnje: `node scripts/build.js`, a s probnim sadržajem `node scripts/build.js --sadrzaj proba.json` (`{ "sadrzaj": …, "fotografije": [...] }`).
 

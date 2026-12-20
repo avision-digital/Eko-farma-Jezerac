@@ -195,10 +195,25 @@ function stanjeObjave() {
 
 /* ---------- Polja (narudžbe, tekstovi, kontakt) ---------- */
 
+// Tekstualna polja rastu s tekstom, pa nema skrola unutar polja (ni na mobitelu).
+function rastegni(t) {
+  if (t.tagName !== 'TEXTAREA') return;
+  t.style.height = 'auto';
+  t.style.height = `${t.scrollHeight + t.offsetHeight - t.clientHeight}px`;
+}
+let sirinaProzora = window.innerWidth;
+window.addEventListener('resize', () => {
+  if (window.innerWidth === sirinaProzora) return;
+  sirinaProzora = window.innerWidth;
+  $$('textarea[data-polje]').forEach(rastegni);
+});
+
 function popuniPolja() {
   for (const el of $$('[data-polje]')) {
     el.value = s.polja[el.dataset.polje] ?? '';
+    requestAnimationFrame(() => rastegni(el));
     el.addEventListener('input', () => {
+      rastegni(el);
       s.polja[el.dataset.polje] = el.value;
       el.classList.toggle('is-error', !el.value.trim() && !/telefon2|facebook/.test(el.dataset.polje));
       spremi();
@@ -214,11 +229,11 @@ const cijena = (n) => (Number.isFinite(n) ? String(n).replace('.', ',') : '');
 function crtajProizvode() {
   tbody.innerHTML = s.proizvodi.map((x, i) => `
     <tr data-i="${i}">
-      <td><input class="input" data-f="name" value="${escapeHtml(x.name)}" aria-label="Naziv" maxlength="60"></td>
-      <td><input class="input input-s" data-f="badge" value="${escapeHtml(x.badge)}" aria-label="Oznaka" maxlength="8"></td>
-      <td><input class="input" data-f="desc" value="${escapeHtml(x.desc)}" aria-label="Opis" maxlength="40"></td>
-      <td><input class="input input-s num" data-f="eggs" value="${x.eggs ?? ''}" inputmode="numeric" aria-label="Broj jaja"></td>
-      <td><input class="input input-s num" data-f="price" value="${cijena(x.price)}" inputmode="decimal" aria-label="Cijena u KM"></td>
+      <td class="ed-naziv" data-oznaka="Naziv"><input class="input" data-f="name" value="${escapeHtml(x.name)}" aria-label="Naziv" maxlength="60"></td>
+      <td class="ed-oznaka" data-oznaka="Oznaka"><input class="input input-s" data-f="badge" value="${escapeHtml(x.badge)}" aria-label="Oznaka" maxlength="8"></td>
+      <td class="ed-opis" data-oznaka="Opis"><input class="input" data-f="desc" value="${escapeHtml(x.desc)}" aria-label="Opis" maxlength="40"></td>
+      <td class="ed-jaja" data-oznaka="Broj jaja"><input class="input input-s num" data-f="eggs" value="${x.eggs ?? ''}" inputmode="numeric" aria-label="Broj jaja"></td>
+      <td class="ed-cijena" data-oznaka="Cijena (KM)"><input class="input input-s num" data-f="price" value="${cijena(x.price)}" inputmode="decimal" aria-label="Cijena u KM"></td>
       <td class="row-actions">
         <button class="icon-btn" type="button" data-pomjeri="-1" aria-label="Pomjeri gore" ${i === 0 ? 'disabled' : ''}>↑</button>
         <button class="icon-btn" type="button" data-pomjeri="1" aria-label="Pomjeri dole" ${i === s.proizvodi.length - 1 ? 'disabled' : ''}>↓</button>
@@ -386,6 +401,8 @@ $('[data-objavi]').addEventListener('click', async (e) => {
     naCekanju = true;
     await spremiOdmah();
     if (naCekanju) throw new Error('sadržaj nije spremljen, provjerite internet');
+    // Objavljena verzija se čuva posebno: izgradnja je čita, pa nedovršene izmjene ne idu na stranicu.
+    await p.spremiObjavu({ polja: structuredClone(s.polja), proizvodi: structuredClone(s.proizvodi), kada: new Date().toISOString() });
     if (probniNacin) {
       await new Promise((r) => setTimeout(r, 400));
     } else {

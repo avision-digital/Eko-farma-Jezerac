@@ -199,6 +199,19 @@ a { color: inherit; }
 .top-logo:hover img { transform: rotate(-3deg) scale(1.05); }
 .top-logo .top-logo-light { position: absolute; top: 0; left: 0; opacity: 0; }
 
+/* ---------- Loader dok se stranica učitava: logo i tri jaja koja poskakuju ---------- */
+.loader { position: fixed; inset: 0; z-index: 1000; display: grid; place-content: center; justify-items: center; gap: 22px; background: var(--paper); transition: opacity .5s ease, visibility .5s; animation: loader-van .5s 6s forwards; }
+.loader-logo { width: min(200px, 52vw); height: auto; animation: loader-logo 1.8s ease-in-out infinite; }
+.loader-jaja { display: flex; align-items: flex-end; gap: 12px; height: 34px; }
+.loader-jaja i { width: 16px; height: 21px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: var(--orange); animation: loader-skok .9s cubic-bezier(.3, .7, .4, 1) infinite; }
+.loader-jaja i:nth-child(2) { background: var(--forest); animation-delay: .15s; }
+.loader-jaja i:nth-child(3) { animation-delay: .3s; }
+.is-loaded .loader { opacity: 0; visibility: hidden; pointer-events: none; }
+@keyframes loader-skok { 0%, 70%, 100% { transform: translateY(0) scaleY(1); } 30% { transform: translateY(-14px) scaleY(1.05); } }
+@keyframes loader-logo { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+@keyframes loader-van { to { opacity: 0; visibility: hidden; pointer-events: none; } }
+@media (scripting: none) { .loader { display: none; } }
+
 .top-nav { display: flex; align-items: center; gap: clamp(16px, 2.6vw, 36px); font-weight: 700; }
 .nav-link {
   display: inline-flex;
@@ -1169,6 +1182,7 @@ dialog[open] .hatch-top { animation: hatch-top .55s cubic-bezier(.3, 1.4, .5, 1)
   .cart-total dd { font-size: 2rem; }
   .bar .btn { min-height: 46px; }
   .top-nav .nav-link { display: none; }
+  .top-nav .nav-link.nav-home { display: inline-flex; }
   .top-logo img { height: 44px; }
   .hero::before {
     background:
@@ -1181,6 +1195,8 @@ dialog[open] .hatch-top { animation: hatch-top .55s cubic-bezier(.3, 1.4, .5, 1)
   .hero { --van-w: clamp(190px, 56vw, 300px); }
   .van-lane { --wheel-turns: 1000deg; }
   .bottom { flex-direction: column; align-items: center; text-align: center; }
+  /* Na mobitelu dugme Admin u svom redu, ispod Politike privatnosti. */
+  .bottom-admin { display: flex; width: fit-content; margin: 12px auto 0; }
   .about-actions .btn { flex: 1 1 auto; padding-inline: 16px; }
   .form-grid { grid-template-columns: minmax(0, 1fr); }
 

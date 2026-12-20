@@ -32,7 +32,7 @@
 
   <!-- Fontovi su na samoj stranici; unaprijed se učitava samo onaj za naslove. -->
   <link rel="preload" href="assets/fonts/quicksand-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/styles.css?v=12">
+  <link rel="stylesheet" href="css/styles.css?v=14">
 
   <!-- json-ld:start -->
   <script type="application/ld+json">
@@ -327,6 +327,10 @@
   <!-- json-ld:end -->
 </head>
 <body data-shop>
+  <div class="loader" aria-hidden="true">
+    <img class="loader-logo" src="assets/img/logo-320.webp" alt="" width="320" height="177">
+    <span class="loader-jaja"><i></i><i></i><i></i></span>
+  </div>
   <svg class="svg-defs" aria-hidden="true" focusable="false">
     <defs>
       <radialGradient id="g-egg-cream" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="#fffdf6"/><stop offset=".6" stop-color="#f6eedd"/><stop offset="1" stop-color="#dccdb0"/></radialGradient>
@@ -353,6 +357,7 @@
       <img src="assets/img/logo-320.webp" alt="" width="320" height="177">
     </a>
     <nav class="top-nav" aria-label="Glavna navigacija">
+      <a class="nav-link nav-home" href="./">Početna</a>
       <a class="nav-link" href="./#o-nama">O nama</a>
       <a class="nav-link" href="./#galerija">Galerija</a>
       <a class="nav-link" href="./#kontakt">Kontakt</a>
@@ -617,7 +622,7 @@
   <div class="sr-only" aria-live="polite" data-live></div>
 
   <script src="js/config.js" defer></script>
-  <script src="js/site.js?v=2" defer></script>
+  <script src="js/site.js?v=3" defer></script>
   <script src="js/pickers.js?v=3" defer></script>
   <script src="js/cards.js" defer></script>
   <script src="js/shop.js?v=4" defer></script>

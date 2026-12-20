@@ -139,7 +139,12 @@ export class FilterMeni {
       this.zatvori();
       s?.focus();
     });
-    window.addEventListener('resize', () => this.zatvori());
+    // Na mobitelu tastatura mijenja samo visinu prozora: tada se meni samo pomjeri, ne zatvara.
+    let sirina = window.innerWidth;
+    window.addEventListener('resize', () => {
+      if (window.innerWidth !== sirina) { sirina = window.innerWidth; this.zatvori(); return; }
+      if (this.otvoren) this.smjesti();
+    });
   }
 
   get otvoren() { return !this.el.hidden; }
@@ -160,6 +165,12 @@ export class FilterMeni {
     this.el.className = `meni ${klasa}`;
     this.el.setAttribute('aria-label', naziv);
     this.el.hidden = false;
+    this.smjesti();
+  }
+
+  smjesti() {
+    const sidro = this.sidro;
+    if (!sidro?.isConnected) return;
     const r = sidro.getBoundingClientRect();
     const w = this.el.offsetWidth;
     const h = this.el.offsetHeight;
@@ -198,7 +209,8 @@ export class FilterMeni {
     else if (this.t === 'broj') this.crtajBroj();
     else this.crtajListu();
     this.pokazi(sidro, `meni-${this.t}`, `Filter: ${this.c.naslov}`);
-    this.el.querySelector('[data-trazi]')?.focus();
+    // Na ekranu na dodir pretraga se ne fokusira sama, da tastatura ne prekrije listu.
+    if (!window.matchMedia('(pointer: coarse)').matches) this.el.querySelector('[data-trazi]')?.focus();
   }
 
   javi() {
