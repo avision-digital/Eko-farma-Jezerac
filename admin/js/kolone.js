@@ -34,9 +34,9 @@ export const KOLONE = [
   { k: 'tdk', naslov: 'Konto', w: 124, min: 84, tip: 'combo', max: 50 },
   { k: 'dob', naslov: 'Dobavljač', w: 170, min: 96, tip: 'combo', max: 50 },
   { k: 'nisp', naslov: 'Način isplate', w: 100, min: 96, tip: 'combo', max: 50 },
-  { k: 'iz1', naslov: 'Iz pazara', w: 80, min: 74, tip: 'broj', prikaz: fiksno, zbir: true },
-  { k: 'iz2', naslov: 'Iz kredita', w: 80, min: 74, tip: 'broj', prikaz: fiksno, zbir: true },
-  { k: 'iz3', naslov: 'Iz zajma', w: 80, min: 70, tip: 'broj', prikaz: fiksno, zbir: true },
+  { k: 'iz1', naslov: 'Iz prihoda', w: 84, min: 82, tip: 'broj', prikaz: fiksno, zbir: true },
+  { k: 'iz2', naslov: 'Hujdur', w: 80, min: 74, tip: 'broj', prikaz: fiksno, zbir: true },
+  { k: 'iz3', naslov: 'Fulurija', w: 80, min: 70, tip: 'broj', prikaz: fiksno, zbir: true },
 ];
 
 export const kolona = (k) => KOLONE.find((c) => c.k === k);

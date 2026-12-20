@@ -71,7 +71,7 @@ function grafMjeseci(redovi) {
 const red = (cells, klasa = '') => `<tr class="${klasa}">${cells.map((c, i) => `<td class="${i ? 'num' : ''}">${c}</td>`).join('')}</tr>`;
 
 function tabelaKonta(redovi) {
-  const glava = '<thead><tr><th>Konto</th><th class="num">Iznos</th><th class="num">Plaćeno</th><th class="num">Iz pazara</th><th class="num">Iz kredita</th><th class="num">Iz zajma</th><th class="num">Nije plaćeno</th></tr></thead>';
+  const glava = '<thead><tr><th>Konto</th><th class="num">Iznos</th><th class="num">Plaćeno</th><th class="num">Iz prihoda</th><th class="num">Hujdur</th><th class="num">Fulurija</th><th class="num">Nije plaćeno</th></tr></thead>';
   let tijelo = '';
   for (const [v, naziv] of [['p', 'Prihodi'], ['r', 'Rashodi'], [null, 'Bez vrste']]) {
     const grupa = redovi.filter((r) => vrsta(r) === v);
@@ -193,13 +193,28 @@ export function napraviPregled(el, dohvatiRedove) {
     crtajRezultate();
   }
 
+  const periodFiltera = (f) => periodi().find((p) => (f.p ? p.k === f.p : p.od === (f.od || '') && p.do === (f.do || '')));
+
+  // Od i Do kako se prikazuju: kod "Sve" od prvog upisa u tabeli (nastanak farme) do danas.
+  function prikazPerioda() {
+    const f = filteri[0];
+    if (periodFiltera(f)?.k !== 'sve') return { od: f.od || '', do: f.do || '' };
+    let prvi = '';
+    for (const r of dohvatiRedove()) {
+      const d = (r.datum || '').slice(0, 10);
+      if (d && (!prvi || d < prvi)) prvi = d;
+    }
+    return { od: f.od || prvi, do: f.do || periodi().find((p) => p.k === 'danas').od };
+  }
+
   // Dugme perioda koje odgovara trenutnom od-do je uključeno; polja Od i Do uvijek pokazuju period.
   function osvjeziPeriod() {
     const f = filteri[0];
-    const x = periodi().find((p) => (f.p ? p.k === f.p : p.od === (f.od || '') && p.do === (f.do || '')));
+    const x = periodFiltera(f);
+    const prikaz = prikazPerioda();
     el.querySelectorAll('[data-period]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.period === x?.k)));
     el.querySelectorAll('[data-p]').forEach((input) => {
-      if (document.activeElement !== input) input.value = prikaziDatum(f[input.dataset.p]);
+      if (document.activeElement !== input) input.value = prikaziDatum(prikaz[input.dataset.p]);
       input.classList.remove('is-error');
       input.classList.toggle('is-on', !x && !!f[input.dataset.p]);
     });
@@ -220,7 +235,7 @@ export function napraviPregled(el, dohvatiRedove) {
     const potvrdi = () => {
       const p = unesiDatum(input.value);
       if (p.greska) { input.classList.add('is-error'); return; }
-      if ((p.vrijednost || '') !== (filteri[0][kraj] || '')) primijeni(p.vrijednost);
+      if ((p.vrijednost || '') !== (prikazPerioda()[kraj] || '')) primijeni(p.vrijednost);
       else input.value = prikaziDatum(p.vrijednost);
     };
     const otvori = () => {
@@ -237,7 +252,7 @@ export function napraviPregled(el, dohvatiRedove) {
     input.addEventListener('blur', () => { if (kalendar.polje === input) kalendar.zatvori(); potvrdi(); });
     input.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') { e.preventDefault(); kalendar.zatvori(); potvrdi(); }
-      if (e.key === 'Escape') { kalendar.zatvori(); input.value = prikaziDatum(filteri[0][kraj]); input.classList.remove('is-error'); }
+      if (e.key === 'Escape') { kalendar.zatvori(); input.value = prikaziDatum(prikazPerioda()[kraj]); input.classList.remove('is-error'); }
     });
   }
 
@@ -287,6 +302,7 @@ export function napraviPregled(el, dohvatiRedove) {
   }
 
   function crtajRezultate() {
+    osvjeziPeriod();
     const svi = dohvatiRedove();
     const redovi = svi.filter(provjera(filteri));
     const p = zbir(redovi.filter((r) => vrsta(r) === 'p'));
@@ -323,7 +339,7 @@ export function napraviPregled(el, dohvatiRedove) {
         })()}</section>
         <section class="panel"><h2>Odakle su plaćeni rashodi</h2>
           <table class="table"><thead><tr><th>Izvor</th><th class="num">Iznos</th></tr></thead><tbody>
-            ${red(['Iz pazara', km(r.iz1)])}${red(['Iz kredita', km(r.iz2)])}${red(['Iz zajma', km(r.iz3)])}
+            ${red(['Iz prihoda', km(r.iz1)])}${red(['Hujdur', km(r.iz2)])}${red(['Fulurija', km(r.iz3)])}
           </tbody><tfoot>${red(['Ukupno plaćeno', km(r.placeno)])}</tfoot></table></section>
         <section class="panel"><h2>Najveći kupci</h2>${tabelaTop(redovi.filter((x) => vrsta(x) === 'p'), 'Kupac')}</section>
         <section class="panel"><h2>Najveći dobavljači</h2>${tabelaTop(redovi.filter((x) => vrsta(x) === 'r'), 'Dobavljač')}</section>

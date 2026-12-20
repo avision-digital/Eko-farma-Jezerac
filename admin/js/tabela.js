@@ -452,12 +452,21 @@ export function napraviTabelu({ grid, wrap, zbirEl, pozadina, status, potvrdi, n
   }
 
   // Kretanje kroz tabelu kao u Accessu: Tab i Enter sljedeće polje, strelice gore-dole, Esc vraća vrijednost.
+  // Strelice lijevo-desno: susjedno polje kad je cijeli tekst označen (kao pri ulasku u polje)
+  // ili je kursor na početku / kraju teksta; inače pomjeraju kursor u tekstu.
   editor.addEventListener('keydown', (e) => {
     if (combo.handleKey(e)) return;
     if (e.key === 'Tab') { e.preventDefault(); pomjeri(0, e.shiftKey ? -1 : 1); return; }
     if (e.key === 'Enter') { e.preventDefault(); if (naDodir()) zatvoriUredjivanje(); else pomjeri(0, 1); return; }
     if (e.key === 'ArrowDown') { e.preventDefault(); pomjeri(1, 0); return; }
     if (e.key === 'ArrowUp') { e.preventDefault(); pomjeri(-1, 0); return; }
+    if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      const desno = e.key === 'ArrowRight';
+      const n = editor.value.length;
+      const s = editor.selectionStart ?? 0;
+      const k = editor.selectionEnd ?? n;
+      if ((s === 0 && k === n) || (desno ? s === n : k === 0)) { e.preventDefault(); pomjeri(0, desno ? 1 : -1); return; }
+    }
     if (e.key === 'PageDown') { e.preventDefault(); pomjeri(15, 0); return; }
     if (e.key === 'PageUp') { e.preventDefault(); pomjeri(-15, 0); return; }
     if (e.key === 'Escape') {
@@ -690,7 +699,18 @@ export function napraviTabelu({ grid, wrap, zbirEl, pozadina, status, potvrdi, n
   });
   // Na mobitelu tastatura mijenja samo visinu: liste i kalendar tada ostaju otvoreni.
   let sirinaProzora = window.innerWidth;
+  // Kad se tastatura skloni (npr. tipka nazad na mobitelu), uređivanje se zatvori da se tastatura ne vrati.
+  const visinaEkrana = () => Math.round(window.visualViewport?.height ?? window.innerHeight);
+  let najnizaVisina = visinaEkrana();
+  const tastaturaSklonjena = () => {
+    const v = visinaEkrana();
+    if (!naDodir() || !aktivno || !editor.isConnected || window.innerWidth !== sirinaProzora) { najnizaVisina = v; return false; }
+    najnizaVisina = Math.min(najnizaVisina, v);
+    return v > najnizaVisina + 100;
+  };
+  window.visualViewport?.addEventListener('resize', () => { if (tastaturaSklonjena()) zatvoriUredjivanje(); });
   window.addEventListener('resize', () => {
+    if (tastaturaSklonjena()) zatvoriUredjivanje();
     const fokus = document.activeElement === editor;
     // Tastatura smanji tabelu: red koji se uređuje ostaje vidljiv.
     if (fokus && aktivno) pokazi(aktivno.red);

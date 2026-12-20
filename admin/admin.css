@@ -123,13 +123,13 @@ html.u-tabeli, html.u-tabeli body { height: 100%; overflow: hidden; overscroll-b
 .zb-traka::-webkit-scrollbar { height: 6px; }
 .zb-traka::-webkit-scrollbar-track { background: transparent; }
 .zb-traka::-webkit-scrollbar-thumb { min-width: 40px; border: 0; background: rgb(28 71 39 / .35); }
-.zb-okvir { flex: 1; min-width: 0; --skrol-bg: var(--mint); }
+.zb-okvir { flex: 1; min-width: 0; --skrol-bg: var(--mint); --skrol-sjena: rgb(47 125 63 / .16); }
 
 /* Traka koja se skrola vodoravno: sjena na strani gdje ima još sadržaja (klase ima-lijevo / ima-desno postavlja JS). */
 .skrol-okvir { position: relative; }
-.skrol-okvir::before, .skrol-okvir::after { content: ""; position: absolute; top: 0; bottom: 0; z-index: 2; width: 46px; pointer-events: none; opacity: 0; transition: opacity .2s ease; }
-.skrol-okvir::before { left: 0; background: linear-gradient(to right, rgb(20 38 26 / .2), rgb(20 38 26 / 0) 12px), linear-gradient(to right, var(--skrol-bg, var(--paper)) 25%, transparent); }
-.skrol-okvir::after { right: 0; background: linear-gradient(to left, rgb(20 38 26 / .2), rgb(20 38 26 / 0) 12px), linear-gradient(to left, var(--skrol-bg, var(--paper)) 25%, transparent); }
+.skrol-okvir::before, .skrol-okvir::after { content: ""; position: absolute; top: 0; bottom: 0; z-index: 2; width: 40px; pointer-events: none; opacity: 0; transition: opacity .2s ease; }
+.skrol-okvir::before { left: 0; background: linear-gradient(to right, var(--skrol-sjena, rgb(176 142 84 / .2)), transparent 22px), linear-gradient(to right, var(--skrol-bg, var(--paper)), transparent); }
+.skrol-okvir::after { right: 0; background: linear-gradient(to left, var(--skrol-sjena, rgb(176 142 84 / .2)), transparent 22px), linear-gradient(to left, var(--skrol-bg, var(--paper)), transparent); }
 .skrol-okvir.ima-lijevo::before, .skrol-okvir.ima-desno::after { opacity: 1; }
 .zb { display: flex; flex: 1 0 auto; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 50px; padding: 0 12px; border-radius: 11px; background: var(--white); box-shadow: 0 1px 0 rgb(28 71 39 / .12); line-height: 1.1; white-space: nowrap; }
 .zb small { color: var(--grey); font-size: .74rem; font-weight: 600; }
@@ -370,7 +370,7 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-size
 .af-chip.is-on { border-color: var(--orange); background: #fff1e2; }
 /* Period: dugmad (Danas … Sve) i polja Od / Do s kalendarom. */
 /* Dugmad perioda su uvijek u jednom redu; kad ne stanu (mobitel), red se skrola vodoravno. */
-.chips-okvir { --skrol-bg: var(--paper); margin-top: 18px; }
+.chips-okvir { --skrol-bg: var(--paper); --skrol-sjena: rgb(176 142 84 / .22); margin-top: 18px; }
 .chips { display: flex; align-items: center; gap: 6px; padding-bottom: 2px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
 .chips > * { flex: none; }
 .chips::-webkit-scrollbar { height: 6px; }
