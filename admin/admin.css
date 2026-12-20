@@ -127,6 +127,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .zb-btn { flex: none; height: 50px; padding: 0 16px; border: 0; border-radius: 11px; background: var(--forest); color: var(--white); font-size: .84rem; font-weight: 700; white-space: nowrap; cursor: pointer; transition: background-color .15s, color .15s; }
 .zb-btn:hover { background: var(--orange); color: var(--ink); }
 .zb-btn-x { background: var(--white); color: var(--error); box-shadow: inset 0 0 0 1.5px currentColor; }
+.zb-btn-vrati { display: inline-flex; align-items: center; gap: 7px; background: var(--white); color: var(--forest); box-shadow: inset 0 0 0 1.5px currentColor; }
+.vrati-obavijest { position: fixed; left: 50%; bottom: 86px; z-index: 35; display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100vw - 24px); padding: 7px 7px 7px 18px; border-radius: 14px; background: var(--ink); color: var(--white); font-size: .9rem; box-shadow: 0 14px 34px rgb(10 24 15 / .3); opacity: 0; visibility: hidden; pointer-events: none; transform: translate(-50%, 14px); transition: opacity .2s ease, transform .2s ease, visibility .2s; }
+.vrati-obavijest.is-on { opacity: 1; visibility: visible; pointer-events: auto; transform: translate(-50%, 0); }
+.vrati-obavijest span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vrati-obavijest button { flex: none; display: inline-flex; align-items: center; gap: 7px; height: 42px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--orange); color: var(--ink); font: inherit; font-weight: 800; cursor: pointer; transition: background-color .15s; }
+.vrati-obavijest button:hover { background: var(--white); }
+.vrati-obavijest button:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
 .zb-btn-x:hover { background: var(--error); color: var(--white); }
 
 /* Laptopi ispod 1260px: sitnija slova i uže kolone, da tabela i dalje stane bez horizontalnog skrola. */
@@ -237,8 +244,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* ---------- Pregled (statistika) ---------- */
 
 .pregled { max-width: 1240px; margin: 0 auto; padding: 22px 20px 48px; }
-.pregled-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px; }
+.pregled-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 18px 32px; }
 .pregled-head h1 { font-size: 2rem; }
+.pregled-naslov .sub { margin-top: 6px; }
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 18px; }
 .kpi { padding: 14px 16px; border-radius: 18px; background: var(--white); box-shadow: 0 1px 0 var(--line); }
 .kpi span { display: block; color: var(--grey); font-size: .85rem; font-weight: 600; }
@@ -350,24 +358,22 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-size
 .af-chip { display: inline-flex; align-items: stretch; overflow: hidden; border: 1.5px solid var(--line); border-radius: 999px; background: var(--white); transition: border-color .15s; }
 .af-chip:hover { border-color: var(--orange); }
 .af-chip.is-on { border-color: var(--orange); background: #fff1e2; }
->>>
-@@@ admin/admin.css
-<<<
-.af { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
-===
 /* Period: dugmad (Danas … Sve) i polja Od / Do s kalendarom. */
-.period { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 16px; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.period { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.chips-crta { width: 1.5px; height: 24px; margin: 0 6px; background: var(--line); }
 .chip { min-height: 38px; padding: 4px 15px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--white); font-size: .88rem; font-weight: 700; cursor: pointer; transition: background-color .15s, border-color .15s, color .15s; }
 .chip:hover { border-color: var(--orange); }
 .chip[aria-pressed="true"] { border-color: var(--forest); background: var(--forest); color: var(--white); }
-.period-od-do { display: flex; flex-wrap: wrap; gap: 8px; }
+.period-od-do { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.period-od-do .print-btn { min-height: 38px; margin-left: 4px; }
 .period-od-do label { display: inline-flex; align-items: center; gap: 6px; color: var(--grey); font-size: .85rem; font-weight: 700; }
 .period-od-do input { width: 112px; height: 38px; padding: 4px 13px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--white); font-weight: 600; font-variant-numeric: tabular-nums; }
 .period-od-do input:focus { outline: 0; border-color: var(--orange); box-shadow: 0 0 0 3px rgb(232 134 43 / .22); }
 .period-od-do input.is-on { border-color: var(--forest); color: var(--forest); }
 .period-od-do input.is-error { border-color: var(--error); background: #fdf1ec; }
-.af { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.af { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
+.af[hidden] { display: none; }
 .af-btn { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 4px 12px 4px 15px; border: 0; background: none; font-weight: 700; cursor: pointer; }
 .af-btn small { color: var(--grey); font-size: .78rem; font-weight: 600; }
 .af-btn span { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--forest); }
@@ -421,7 +427,7 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-size
 .kalk-kanta { align-self: flex-end; margin: 4px; }
 
 @media print {
-  .bar, .print-btn, .period, .af-dodaj, .af-x, .af-ponisti, .af-btn::after, .kalk, .kalk-fab, .meni, .kal-pop { display: none !important; }
+  .bar, .print-btn, .period, .af-dodaj, .af-x, .af-ponisti, .af-btn::after, .kalk, .kalk-fab, .meni, .kal-pop, .vrati-obavijest { display: none !important; }
   .af-chip { border-color: var(--line) !important; }
   body { background: #fff; }
   .pregled { padding: 0; }
@@ -442,7 +448,9 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-size
   .tab[aria-selected="true"] { background: var(--paper); }
   .pregled { padding: 16px 12px 90px; }
   .pregled-head h1 { font-size: 1.6rem; }
-  .period-od-do input { width: 104px; }
+  .period-od-do input { width: 96px; }
+  .period-od-do .print-btn { display: none; }
+  .chips-crta { display: none; }
   .zbirovi { min-height: 68px; padding: 0 76px 0 8px; }
   .zb { height: 46px; }
   .zb-btn { height: 46px; }

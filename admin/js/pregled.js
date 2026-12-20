@@ -132,6 +132,8 @@ export function napraviPregled(el, dohvatiRedove) {
     if (window.innerWidth !== sirina) { sirina = window.innerWidth; kalendar.zatvori(); } else if (kalendar.otvoren) kalendar.smjesti();
   });
   const godina = periodi().find((p) => p.k === 'godina');
+  // U Pregledu je "Sve" prvo dugme.
+  const PERIODI_REDOM = () => { const sve = periodi(); return [...sve.filter((p) => p.k === 'sve'), ...sve.filter((p) => p.k !== 'sve')]; };
   // Prvi filter je uvijek period (datum, dugmad iznad); ostali se dodaju po želji.
   let filteri = ucitaj() || [{ k: 'datum', od: godina.od, do: godina.do, p: 'godina' }];
 
@@ -140,19 +142,38 @@ export function napraviPregled(el, dohvatiRedove) {
   function crtaj() {
     el.innerHTML = `
       <div class="pregled-head">
-        <div><h1>Pregled</h1><p class="sub" data-sazetak></p></div>
-        <button class="btn btn-ghost print-btn" type="button" data-print>Ispiši</button>
-      </div>
-      <div class="period">
-        <div class="chips" role="group" aria-label="Period">${periodi().map((x) => `<button class="chip" type="button" data-period="${x.k}" aria-pressed="false">${x.naziv}</button>`).join('')}</div>
-        <div class="period-od-do">
-          <label>Od <input data-p="od" placeholder="dd.mm.gg" autocomplete="off" aria-label="Period od"></label>
-          <label>Do <input data-p="do" placeholder="dd.mm.gg" autocomplete="off" aria-label="Period do"></label>
+        <div class="pregled-naslov"><h1>Pregled</h1><p class="sub" data-sazetak></p></div>
+        <div class="period">
+          <div class="chips" role="group" aria-label="Period">
+            ${PERIODI_REDOM().map((x) => `<button class="chip" type="button" data-period="${x.k}" aria-pressed="false">${x.naziv}</button>`).join('')}
+            <span class="chips-crta" aria-hidden="true"></span>
+            <button type="button" class="af-dodaj" data-af-dodaj aria-haspopup="dialog">+ Dodaj filter</button>
+          </div>
+          <div class="period-od-do">
+            <label>Od <input data-p="od" placeholder="dd.mm.gg" autocomplete="off" aria-label="Period od"></label>
+            <label>Do <input data-p="do" placeholder="dd.mm.gg" autocomplete="off" aria-label="Period do"></label>
+            <button class="btn btn-ghost print-btn" type="button" data-print>Ispiši</button>
+          </div>
         </div>
       </div>
-      <div class="af" role="group" aria-label="Filteri za analitiku" data-af></div>
+      <div class="af" role="group" aria-label="Filteri za analitiku" data-af hidden></div>
       <div data-rez></div>`;
     el.querySelector('[data-print]').addEventListener('click', () => window.print());
+    const dodaj = el.querySelector('[data-af-dodaj]');
+    dodaj.addEventListener('click', () => {
+      if (meni.otvoren && meni.sidro === dodaj) { meni.zatvori(); return; }
+      meni.izbor({
+        sidro: dodaj,
+        naziv: 'Kolona za filter',
+        stavke: KOLONE.filter((c) => c.k !== 'datum').map((c) => ({ k: c.k, naziv: c.naslov })),
+        onPick: (s) => {
+          filteri.push(prazanFilter(s.k));
+          crtajFiltere();
+          const i = filteri.length - 1;
+          otvoriFilter(i, el.querySelector(`[data-af-i="${i}"]`));
+        },
+      });
+    });
     el.querySelectorAll('[data-period]').forEach((b) => b.addEventListener('click', () => {
       const x = periodi().find((p) => p.k === b.dataset.period);
       filteri[0] = { k: 'datum', od: x.od, do: x.do, p: x.k };
@@ -214,36 +235,22 @@ export function napraviPregled(el, dohvatiRedove) {
     });
   }
 
+  // Dodani filteri (osim perioda) u redu ispod perioda; red se ne vidi dok ih nema.
   function crtajFiltere() {
     const af = el.querySelector('[data-af]');
+    af.hidden = filteri.length < 2;
     af.innerHTML = `${filteri.map((f, i) => (i === 0 ? '' : `
       <span class="af-chip ${aktivan(f) ? 'is-on' : ''}">
         <button type="button" class="af-btn" data-af-i="${i}" aria-haspopup="dialog"><small>${kolona(f.k).naslov}</small><span>${escapeHtml(opisFiltera(f))}</span></button>
         <button type="button" class="af-x" data-af-x="${i}" aria-label="Ukloni filter ${kolona(f.k).naslov}" title="Ukloni filter">×</button>
       </span>`)).join('')}
-      <button type="button" class="af-dodaj" data-af-dodaj aria-haspopup="dialog">+ Dodaj filter</button>
-      ${filteri.length > 1 ? '<button type="button" class="af-ponisti" data-af-ponisti>Ukloni sve filtere</button>' : ''}`;
+      ${filteri.length > 2 ? '<button type="button" class="af-ponisti" data-af-ponisti>Ukloni sve filtere</button>' : ''}`;
     af.querySelectorAll('[data-af-i]').forEach((b) => b.addEventListener('click', () => otvoriFilter(Number(b.dataset.afI), b)));
     af.querySelectorAll('[data-af-x]').forEach((b) => b.addEventListener('click', () => {
       filteri.splice(Number(b.dataset.afX), 1);
       promjena(true);
     }));
     af.querySelector('[data-af-ponisti]')?.addEventListener('click', () => { filteri = filteri.slice(0, 1); promjena(true); });
-    const dodaj = af.querySelector('[data-af-dodaj]');
-    dodaj.addEventListener('click', () => {
-      if (meni.otvoren && meni.sidro === dodaj) { meni.zatvori(); return; }
-      meni.izbor({
-        sidro: dodaj,
-        naziv: 'Kolona za filter',
-        stavke: KOLONE.filter((c) => c.k !== 'datum').map((c) => ({ k: c.k, naziv: c.naslov })),
-        onPick: (s) => {
-          filteri.push(prazanFilter(s.k));
-          crtajFiltere();
-          const i = filteri.length - 1;
-          otvoriFilter(i, el.querySelector(`[data-af-i="${i}"]`));
-        },
-      });
-    });
   }
 
   function otvoriFilter(i, sidro) {

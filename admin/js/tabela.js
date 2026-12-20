@@ -155,6 +155,16 @@ export function napraviTabelu({ grid, wrap, zbirEl, pozadina, status, potvrdi, n
   redMeni.innerHTML = '<button type="button" data-obrisi><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10.5 11v5.5M13.5 11v5.5"/></svg>Obriši red</button>';
   document.body.append(redMeni);
 
+  // Obavijest poslije brisanja, s dugmetom Vrati.
+  const VRATI_IKONA = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
+  const obavijest = document.createElement('div');
+  obavijest.className = 'vrati-obavijest';
+  obavijest.setAttribute('role', 'status');
+  obavijest.innerHTML = `<span data-vrati-tekst></span><button type="button" data-vrati>${VRATI_IKONA}Vrati</button>`;
+  document.body.append(obavijest);
+  let obavijestTimer = 0;
+  const obrisani = []; // obrisani redovi dok je CRM otvoren; Vrati vraća zadnji
+
   const postaviStatus = (t, greska = false) => status(t, greska);
 
   /* ----- Podaci, filter, redoslijed ----- */
@@ -197,6 +207,7 @@ export function napraviTabelu({ grid, wrap, zbirEl, pozadina, status, potvrdi, n
     zbirEl.innerHTML = `<div class="zb-traka">
       <span class="zb"><small>Stavki</small><b>${filtrirano ? `${cijeli(n)} od ${cijeli(svi.length)}` : cijeli(n)}</b></span>
       ${KOLONE.filter((c) => c.zbir).map((c) => `<span class="zb"><small>${c.k === 'iznos' ? 'Ukupan iznos' : c.naslov}</small><b>${km(sume[c.k])}</b></span>`).join('')}
+      ${obrisani.length ? `<button type="button" class="zb-btn zb-btn-vrati" data-vrati title="Vrati zadnji obrisani red">${VRATI_IKONA}Vrati obrisano${obrisani.length > 1 ? ` (${obrisani.length})` : ''}</button>` : ''}
       ${filtrirano ? '<button type="button" class="zb-btn" data-analiza>Analitika za ovo</button><button type="button" class="zb-btn zb-btn-x" data-ponisti-sve>Poništi filtere</button>' : ''}
     </div>`;
   }
@@ -210,6 +221,8 @@ export function napraviTabelu({ grid, wrap, zbirEl, pozadina, status, potvrdi, n
     } else if (e.target.closest('[data-analiza]')) {
       potvrdiPolje();
       naAnalizu?.(Object.values(filteri).map((f) => structuredClone(f)));
+    } else if (e.target.closest('[data-vrati]')) {
+      vratiObrisano();
     }
   });
 
@@ -505,12 +518,67 @@ export function napraviTabelu({ grid, wrap, zbirEl, pozadina, status, potvrdi, n
     zbirovi();
     crtaj();
     postaviStatus('Brišem…');
+    // Brisanje čeka da se završe ranija spremanja reda; vraćanje (spremi) čeka brisanje.
+    const brisanje = (r._red || Promise.resolve()).then(() => (r._mjesec ? pozadina.obrisiRed({ id: r.id, mjesec: r._mjesec }) : null));
+    r._red = brisanje.catch(() => {});
+    obrisani.push(r);
+    zbirovi();
+    pokaziObavijest(`Red obrisan${opis ? `: ${opis}` : ''}`);
     try {
-      await (r._red || Promise.resolve());
-      if (r._mjesec) await pozadina.obrisiRed({ id: r.id, mjesec: r._mjesec });
-      postaviStatus('Obrisano');
+      await brisanje;
+      if (obrisani.includes(r)) postaviStatus('Obrisano');
     } catch (err) { console.error(err); postaviStatus('Brisanje nije uspjelo', true); }
   }
+
+  function pokaziObavijest(tekst) {
+    clearTimeout(obavijestTimer);
+    obavijest.querySelector('[data-vrati-tekst]').textContent = tekst;
+    obavijest.classList.add('is-on');
+    obavijestTimer = setTimeout(sakrijObavijest, 12000);
+  }
+  function sakrijObavijest() { clearTimeout(obavijestTimer); obavijest.classList.remove('is-on'); }
+  obavijest.querySelector('[data-vrati]').addEventListener('click', () => vratiObrisano());
+
+  // Vraća zadnji obrisani red: isti red (isti id i redni broj) ponovo se upiše u bazu.
+  function vratiObrisano() {
+    const r = obrisani.pop();
+    sakrijObavijest();
+    if (!r) return;
+    if (!potvrdiPolje()) { obrisani.push(r); return; }
+    r._mjesec = null;
+    r._greska = false;
+    svi.push(r);
+    if (provjera(Object.values(filteri))(r)) {
+      prikaz = prikaz.filter((x) => !x.novi);
+      prikaz.push(r);
+      prikaz.sort(poredaj);
+      prikaz.push(novi);
+    }
+    combo.detach();
+    kalendar.zatvori();
+    editor.remove();
+    aktivno = null;
+    const i = prikaz.indexOf(r);
+    selektovan = i >= 0 ? i : null;
+    body.style.height = `${prikaz.length * ROW}px`;
+    grid.setAttribute('aria-rowcount', String(prikaz.length));
+    if (i >= 0) pokazi(i);
+    spremi(r);
+    zbirovi();
+    crtaj();
+    grid.focus({ preventScroll: true });
+    postaviStatus(i >= 0 ? 'Red vraćen' : 'Red vraćen (sakriven filterom)');
+  }
+
+  // Ctrl+Z (van polja za unos) vraća zadnji obrisani red.
+  document.addEventListener('keydown', (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'z' || !obrisani.length) return;
+    const t = document.activeElement;
+    if (t && (t.matches('input, textarea, select, [contenteditable]') || t.closest('dialog[open], .kalk'))) return;
+    if (!grid.offsetParent) return;
+    e.preventDefault();
+    vratiObrisano();
+  });
 
   body.addEventListener('mousedown', (e) => {
     if (e.button !== 0) return;
