@@ -200,7 +200,7 @@ a { color: inherit; }
 .top-logo .top-logo-light { position: absolute; top: 0; left: 0; opacity: 0; }
 
 /* ---------- Loader dok se stranica učitava: logo i tri jaja koja poskakuju ---------- */
-.loader { position: fixed; inset: 0; z-index: 1000; display: grid; place-content: center; justify-items: center; gap: 22px; background: var(--paper); transition: opacity .5s ease, visibility .5s; animation: loader-van .5s 6s forwards; }
+.loader { position: fixed; inset: 0; z-index: 1000; display: grid; place-content: center; justify-items: center; gap: 22px; background: var(--paper); transition: opacity .6s ease, visibility .6s; animation: loader-van .6s 7s forwards; }
 .loader-logo { width: min(200px, 52vw); height: auto; animation: loader-logo 1.8s ease-in-out infinite; }
 .loader-jaja { display: flex; align-items: flex-end; gap: 12px; height: 34px; }
 .loader-jaja i { width: 16px; height: 21px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: var(--orange); animation: loader-skok .9s cubic-bezier(.3, .7, .4, 1) infinite; }

@@ -2,11 +2,12 @@
 (function () {
   'use strict';
 
-  /* ---------- Loader: nestane kad se stranica učita (najkasnije za 4 s) ---------- */
+  /* ---------- Loader: traje najmanje 1,8 s, pa nestane kad se stranica učita (najkasnije za 5 s) ---------- */
 
-  const ucitano = () => document.documentElement.classList.add('is-loaded');
+  const sakrijLoader = () => document.documentElement.classList.add('is-loaded');
+  const ucitano = () => setTimeout(sakrijLoader, Math.max(0, 1800 - performance.now()));
   if (document.readyState === 'complete') ucitano();
-  else { window.addEventListener('load', ucitano, { once: true }); setTimeout(ucitano, 4000); }
+  else { window.addEventListener('load', ucitano, { once: true }); setTimeout(sakrijLoader, 5000); }
 
   const { products, whatsapp } = window.FARMA;
   const $ = (selector, root = document) => root.querySelector(selector);
