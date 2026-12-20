@@ -6,7 +6,7 @@
  * isti redovi s istim oznakama. Verzija za Excel je ista tabela kao u CRM-u, da se podaci mogu otvoriti i bez stranice.
  */
 import { POLJA } from './podaci.js';
-import { KOLONE } from './tabela.js';
+import { KOLONE } from './kolone.js';
 import { prikaziDatum, km, cijeli } from './format.js';
 
 export const VRSTA = 'eko-farma-jezerac/troskovi';

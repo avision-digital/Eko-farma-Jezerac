@@ -42,10 +42,14 @@ Dugme **Admin** u podnožju svih stranica vodi na `/admin/` (isto: `ekofarmajeze
 
 **CRM** (`admin/crm.html`, dugme u adminu) zamjenjuje Access bazu `financijsko farma bukovica.mdb`, i to samo dio "Troškovi", jer robno poslovanje vlasnik ne koristi:
 
-- tab **Troškovi** je ista tabela kao forma `troskovi` u Accessu: iste kolone i redoslijed, upis direktno u red, novi red na dnu, isti filteri (datum od-do, broj r/n, opis, PR, konto, dobavljač, način isplate, sa `*` i `?` kao u Accessu), isti zbirovi u podnožju; padajuće liste za opis, konto, dobavljača i način isplate dopunjavaju unos kao u Accessu
-- prečice kao u Accessu: Tab/Enter sljedeće polje, Ctrl+' vrijednost iz reda iznad, Ctrl+; današnji datum, Esc poništava polje; brisanje: klik na sivu kolonu lijevo pa Delete
+- tab **Troškovi** je ista tabela kao forma `troskovi` u Accessu: iste kolone i redoslijed, upis direktno u red, novi red na dnu; padajuće liste za opis, vrstu, konto, dobavljača i način isplate dopunjavaju unos kao u Accessu (klik na polje otvori cijelu listu), a klik na datum otvori kalendar (datum se može i upisati)
+- kolona **Vrsta** je polje `pr` iz Accessa: pb i pbd se prikazuju kao Prihod, rb i rbd kao Rashod; stare oznake ostaju u bazi, a kad se vrsta promijeni u CRM-u, upiše se pb ili rb
+- ispod naslova svake kolone je padajući filter: datum (brzi izbor perioda, od-do upisom ili klikom u kalendaru), tekst (kvačice na vrijednostima ili pretraga, radi i `*` i `?` kao u Accessu), brojevi (veće od 0, jednako 0, manje od 0, od-do)
+- zbirovi prikazanih stavki su u uskim karticama ispod tabele; uz uključen filter tu su i **Analitika za ovo** i **Poništi filtere**
+- kretanje kao u tabeli: Tab/Enter sljedeće polje, strelice gore-dole, Esc vraća vrijednost polja; brisanje reda: klik na sivu kolonu lijevo (ili desni klik na red) pa **Obriši red**
 - svaka izmjena se odmah sprema
-- tab **Pregled**: prihodi, rashodi, razlika, nenaplaćeno od kupaca, neplaćeno dobavljačima, prodana jaja, graf po mjesecima, izvještaj po kontima (isti kao "Pregled troškova" u Accessu), način isplate, odakle su plaćeni rashodi, najveći kupci i dobavljači; za izabrani period, i za štampu
+- tab **Pregled**: period i proizvoljno mnogo filtera po bilo kojoj koloni (**+ Dodaj filter**, isti meni kao u tabeli; filteri ostaju zapamćeni na tom uređaju), a za stavke koje prođu filtere: prihodi, rashodi, razlika, nenaplaćeno od kupaca, neplaćeno dobavljačima, prodana jaja ili količina, graf po mjesecima, izvještaj po kontima (isti kao "Pregled troškova" u Accessu), po opisu, način isplate, odakle su plaćeni rashodi, najveći kupci i dobavljači; i za štampu
+- dugme dolje desno otvara kalkulator kao standardni Windows kalkulator (isti raspored i ponašanje: memorija MC/MR/M+/M−/MS, historija, %, ¹/ₓ, x², ²√x, +/−, ponovljeno =); tastatura radi dok je kalkulator otvoren (cifre, + − * /, Enter, Backspace, Esc = C, Delete = CE, Ctrl+C kopira rezultat, Ctrl+V lijepi broj)
 
 ### Prelazak s Accessa
 

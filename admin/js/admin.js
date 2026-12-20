@@ -471,7 +471,7 @@ $('[data-vrati]').addEventListener('change', async (e) => {
   status('Vraćam…');
   try {
     await p.uvezi(k.redovi);
-    info.textContent = `Vraćeno: ${sazetak} Isti zbirovi su sada u podnožju tabele u CRM-u.`;
+    info.textContent = `Vraćeno: ${sazetak} Isti zbirovi su sada u karticama ispod tabele u CRM-u.`;
     status('Troškovi vraćeni');
   } catch (err) {
     console.error(err);

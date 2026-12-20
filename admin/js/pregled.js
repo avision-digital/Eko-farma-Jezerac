@@ -1,37 +1,23 @@
 /*
- * Pregled: statistika za odabrani period i izvještaj po kontima (isti kao izvještaj "troskovi1" u Accessu:
- * konto, iznos, plaćeno, iz pazara, iz kredita, iz zajma, nije plaćeno, sa zbirom).
- * Prihod je red čiji PR počinje s "p" (pb, pbd), rashod s "r" (rb, rbd).
+ * Pregled: statistika i analitika po izboru. Period i bilo koliko filtera po kolonama troškova
+ * (isti padajući meni kao u tabeli); sve brojke, graf i tabele računaju se samo za stavke koje prođu filtere.
+ * Izvještaj po kontima je isti kao "troskovi1" u Accessu. Prihod je vrsta pb/pbd, rashod rb/rbd.
  */
-import { prikaziDatum, unesiDatum, danasIso, km, kratko, broj, escapeHtml } from './format.js';
+import { KOLONE, kolona, vrstaOd } from './kolone.js';
+import { FilterMeni, prazanFilter, provjera, aktivan, opisFiltera, osvjeziPeriod, periodi } from './filteri.js';
+import { km, kratko, broj, cijeli, escapeHtml } from './format.js';
 
 const MJESECI = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+const KLJUC = 'crm-analitika';
 const iznos = (r) => (r.cjn ?? 0) * (r.kol ?? 0);
-const vrsta = (r) => (r.pr || '').toLowerCase().startsWith('p') ? 'p' : (r.pr || '').toLowerCase().startsWith('r') ? 'r' : null;
-const pad = (n) => String(n).padStart(2, '0');
-
-function periodi() {
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = d.getMonth();
-  const kraj = (yy, mm) => `${yy}-${pad(mm + 1)}-${pad(new Date(yy, mm + 1, 0).getDate())}`;
-  const pm = m === 0 ? 11 : m - 1;
-  const py = m === 0 ? y - 1 : y;
-  return [
-    { k: 'mjesec', naziv: 'Ovaj mjesec', od: `${y}-${pad(m + 1)}-01`, do: kraj(y, m) },
-    { k: 'prosli', naziv: 'Prošli mjesec', od: `${py}-${pad(pm + 1)}-01`, do: kraj(py, pm) },
-    { k: 'godina', naziv: 'Ova godina', od: `${y}-01-01`, do: `${y}-12-31` },
-    { k: 'proslaGodina', naziv: 'Prošla godina', od: `${y - 1}-01-01`, do: `${y - 1}-12-31` },
-    { k: 'sve', naziv: 'Sve', od: '', do: '' },
-  ];
-}
+const vrsta = (r) => vrstaOd(r.pr);
 
 function zbir(redovi) {
-  const z = { iznos: 0, placeno: 0, iz1: 0, iz2: 0, iz3: 0, nije: 0, n: 0 };
+  const z = { iznos: 0, placeno: 0, iz1: 0, iz2: 0, iz3: 0, nije: 0, kol: 0, n: 0 };
   for (const r of redovi) {
     const i = iznos(r);
     z.iznos += i; z.placeno += r.isplata ?? 0; z.iz1 += r.iz1 ?? 0; z.iz2 += r.iz2 ?? 0; z.iz3 += r.iz3 ?? 0;
-    z.nije += i - (r.isplata ?? 0); z.n += 1;
+    z.nije += i - (r.isplata ?? 0); z.kol += r.kol ?? 0; z.n += 1;
   }
   return z;
 }
@@ -43,7 +29,7 @@ function grupisi(redovi, kljuc) {
     if (!mapa.has(k)) mapa.set(k, []);
     mapa.get(k).push(r);
   }
-  return [...mapa.entries()].map(([k, rr]) => ({ k, ...zbir(rr) }));
+  return [...mapa.entries()].map(([k, rr]) => ({ k, redovi: rr, ...zbir(rr) }));
 }
 
 function grafMjeseci(redovi) {
@@ -84,7 +70,7 @@ const red = (cells, klasa = '') => `<tr class="${klasa}">${cells.map((c, i) => `
 function tabelaKonta(redovi) {
   const glava = '<thead><tr><th>Konto</th><th class="num">Iznos</th><th class="num">Plaćeno</th><th class="num">Iz pazara</th><th class="num">Iz kredita</th><th class="num">Iz zajma</th><th class="num">Nije plaćeno</th></tr></thead>';
   let tijelo = '';
-  for (const [v, naziv] of [['p', 'Prihodi'], ['r', 'Rashodi'], [null, 'Bez oznake PR']]) {
+  for (const [v, naziv] of [['p', 'Prihodi'], ['r', 'Rashodi'], [null, 'Bez vrste']]) {
     const grupa = redovi.filter((r) => vrsta(r) === v);
     if (!grupa.length) continue;
     tijelo += `<tr class="group"><td colspan="7">${naziv}</td></tr>`;
@@ -100,49 +86,155 @@ function tabelaKonta(redovi) {
 function tabelaTop(redovi, naslov) {
   const g = grupisi(redovi.filter((r) => r.dob), (r) => r.dob).sort((a, b) => b.iznos - a.iznos).slice(0, 10);
   if (!g.length) return '<p class="sub">Nema podataka.</p>';
-  return `<table class="table"><thead><tr><th>${naslov}</th><th class="num">Stavki</th><th class="num">Iznos</th><th class="num">Nije plaćeno</th></tr></thead><tbody>${g.map((x) => red([escapeHtml(x.k), x.n, km(x.iznos), km(x.nije)])).join('')}</tbody></table>`;
+  return `<table class="table"><thead><tr><th>${naslov}</th><th class="num">Stavki</th><th class="num">Iznos</th><th class="num">Nije plaćeno</th></tr></thead><tbody>${g.map((x) => red([escapeHtml(x.k), cijeli(x.n), km(x.iznos), km(x.nije)])).join('')}</tbody></table>`;
+}
+
+// Količina s jedinicom mjere; ako su jedinice različite, svaka posebno.
+const hiljade = (n) => { const [c, d] = broj(Math.round(n * 100) / 100).split(','); return c.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (d ? `,${d}` : ''); };
+
+function kolicine(redovi) {
+  const po = new Map();
+  for (const r of redovi) {
+    if (!r.kol) continue;
+    const jm = (r.jm || '').trim();
+    po.set(jm, (po.get(jm) || 0) + r.kol);
+  }
+  return [...po.entries()].sort((a, b) => b[1] - a[1]).map(([jm, n]) => `${hiljade(n)}${jm ? ` ${escapeHtml(jm)}` : ''}`);
+}
+
+function kolicina(redovi) {
+  return kolicine(redovi).join(', ');
+}
+
+function tabelaOpis(redovi) {
+  const g = grupisi(redovi, (r) => r.opis).sort((a, b) => b.iznos - a.iznos);
+  if (!g.length) return '<p class="sub">Nema podataka.</p>';
+  const prikaz = g.slice(0, 15);
+  return `<table class="table"><thead><tr><th>Opis</th><th class="num">Stavki</th><th class="num">Količina</th><th class="num">Iznos</th></tr></thead><tbody>${prikaz.map((x) => red([escapeHtml(x.k || '(bez opisa)'), cijeli(x.n), kolicina(x.redovi), km(x.iznos)])).join('')}</tbody></table>${g.length > prikaz.length ? `<p class="sub" style="margin-top:8px">Prikazano 15 najvećih od ${cijeli(g.length)} opisa.</p>` : ''}`;
+}
+
+function ucitaj() {
+  try {
+    const f = JSON.parse(localStorage.getItem(KLJUC));
+    if (Array.isArray(f) && f[0]?.k === 'datum' && f.every((x) => kolona(x?.k))) return f.map(osvjeziPeriod);
+  } catch { /* nema spremljenih filtera */ }
+  return null;
 }
 
 export function napraviPregled(el, dohvatiRedove) {
-  let od = `${new Date().getFullYear()}-01-01`;
-  let doDatuma = `${new Date().getFullYear()}-12-31`;
-  let odabrano = 'godina';
+  const meni = new FilterMeni();
+  const godina = periodi().find((p) => p.k === 'godina');
+  // Prvi filter je uvijek period (datum); ostali se dodaju po želji.
+  let filteri = ucitaj() || [{ k: 'datum', od: godina.od, do: godina.do, p: 'godina' }];
+
+  const sacuvaj = () => { try { localStorage.setItem(KLJUC, JSON.stringify(filteri)); } catch { /* bez spremanja */ } };
 
   function crtaj() {
+    el.innerHTML = `
+      <div class="pregled-head">
+        <div><h1>Pregled</h1><p class="sub" data-sazetak></p></div>
+        <button class="btn btn-ghost print-btn" type="button" data-print>Ispiši</button>
+      </div>
+      <div class="af" role="group" aria-label="Filteri za analitiku" data-af></div>
+      <div data-rez></div>`;
+    el.querySelector('[data-print]').addEventListener('click', () => window.print());
+    crtajFiltere();
+    crtajRezultate();
+  }
+
+  function crtajFiltere() {
+    const af = el.querySelector('[data-af]');
+    af.innerHTML = `${filteri.map((f, i) => `
+      <span class="af-chip ${i && aktivan(f) ? 'is-on' : ''}">
+        <button type="button" class="af-btn" data-af-i="${i}" aria-haspopup="dialog"><small>${i ? kolona(f.k).naslov : 'Period'}</small><span>${escapeHtml(opisFiltera(f))}</span></button>
+        ${i ? `<button type="button" class="af-x" data-af-x="${i}" aria-label="Ukloni filter ${kolona(f.k).naslov}" title="Ukloni filter">×</button>` : ''}
+      </span>`).join('')}
+      <button type="button" class="af-dodaj" data-af-dodaj aria-haspopup="dialog">+ Dodaj filter</button>
+      ${filteri.length > 1 ? '<button type="button" class="af-ponisti" data-af-ponisti>Ukloni sve filtere</button>' : ''}`;
+    af.querySelectorAll('[data-af-i]').forEach((b) => b.addEventListener('click', () => otvoriFilter(Number(b.dataset.afI), b)));
+    af.querySelectorAll('[data-af-x]').forEach((b) => b.addEventListener('click', () => {
+      filteri.splice(Number(b.dataset.afX), 1);
+      promjena(true);
+    }));
+    af.querySelector('[data-af-ponisti]')?.addEventListener('click', () => { filteri = filteri.slice(0, 1); promjena(true); });
+    const dodaj = af.querySelector('[data-af-dodaj]');
+    dodaj.addEventListener('click', () => {
+      if (meni.otvoren && meni.sidro === dodaj) { meni.zatvori(); return; }
+      meni.izbor({
+        sidro: dodaj,
+        naziv: 'Kolona za filter',
+        stavke: KOLONE.filter((c) => c.k !== 'datum').map((c) => ({ k: c.k, naziv: c.naslov })),
+        onPick: (s) => {
+          filteri.push(prazanFilter(s.k));
+          crtajFiltere();
+          const i = filteri.length - 1;
+          otvoriFilter(i, el.querySelector(`[data-af-i="${i}"]`));
+        },
+      });
+    });
+  }
+
+  function otvoriFilter(i, sidro) {
+    if (meni.otvoren && meni.sidro === sidro) { meni.zatvori(); return; }
+    const f = filteri[i];
+    const ostali = provjera(filteri.filter((_, j) => j !== i));
+    meni.otvori({
+      sidro,
+      filter: f,
+      redovi: dohvatiRedove().filter(ostali),
+      onChange: (nf) => {
+        filteri[i] = nf;
+        sidro.querySelector('span').textContent = opisFiltera(nf);
+        sidro.parentElement.classList.toggle('is-on', i > 0 && aktivan(nf));
+        promjena(false);
+      },
+      // Filter bez izbora se ukloni kad se meni zatvori.
+      onClose: () => {
+        if (i > 0 && filteri[i] && !aktivan(filteri[i])) { filteri.splice(i, 1); promjena(true); }
+      },
+    });
+  }
+
+  function promjena(filteriIznova) {
+    sacuvaj();
+    if (filteriIznova) crtajFiltere();
+    crtajRezultate();
+  }
+
+  function crtajRezultate() {
     const svi = dohvatiRedove();
-    const redovi = svi.filter((r) => (!od || (r.datum && r.datum >= od)) && (!doDatuma || (r.datum && r.datum <= doDatuma)));
+    const redovi = svi.filter(provjera(filteri));
     const p = zbir(redovi.filter((r) => vrsta(r) === 'p'));
     const r = zbir(redovi.filter((x) => vrsta(x) === 'r'));
     const jaja = redovi.filter((x) => (x.tdk || '').toLowerCase() === 'prihod jaja');
     const skoljki = jaja.filter((x) => (x.jm || '').trim().toLowerCase() === 'ško').reduce((s, x) => s + (x.kol ?? 0), 0);
     const komada = jaja.filter((x) => ['jaja', 'jaje'].includes((x.jm || '').trim().toLowerCase())).reduce((s, x) => s + (x.kol ?? 0), 0);
     const razlika = p.iznos - r.iznos;
-    const naslovPerioda = od || doDatuma ? `${od ? prikaziDatum(od) : 'početka'} – ${doDatuma ? prikaziDatum(doDatuma) : 'danas'}` : 'sve godine';
-
-    el.innerHTML = `
-      <div class="pregled-head">
-        <div><h1>Pregled</h1><p class="sub" style="margin-top:6px">Period: ${naslovPerioda} · ${redovi.length} stavki</p></div>
-        <div class="period">
-          <div class="chips" role="group" aria-label="Period">${periodi().map((x) => `<button class="chip" type="button" data-period="${x.k}" aria-pressed="${odabrano === x.k}">${x.naziv}</button>`).join('')}</div>
-          <div class="field"><label for="p-od">Od</label><input class="input" id="p-od" value="${od ? prikaziDatum(od) : ''}" placeholder="dd.mm.gg" autocomplete="off"></div>
-          <div class="field"><label for="p-do">Do</label><input class="input" id="p-do" value="${doDatuma ? prikaziDatum(doDatuma) : ''}" placeholder="dd.mm.gg" autocomplete="off"></div>
-          <button class="btn btn-ghost print-btn" type="button" data-print>Ispiši</button>
-        </div>
-      </div>
+    const dodatni = filteri.slice(1).filter(aktivan).length;
+    el.querySelector('[data-sazetak]').textContent = `${opisFiltera(filteri[0]) === 'Sve' ? 'Sve godine' : `Period: ${opisFiltera(filteri[0])}`}${dodatni ? ` · ${dodatni === 1 ? '1 filter' : `${dodatni} filtera`}` : ''} · ${cijeli(redovi.length)} od ${cijeli(svi.length)} stavki`;
+    const rez = el.querySelector('[data-rez]');
+    if (!redovi.length) {
+      rez.innerHTML = '<p class="prazno">Nema stavki za odabrani period i filtere.</p>';
+      return;
+    }
+    rez.innerHTML = `
       <div class="kpis">
         <div class="kpi is-plus"><span>Prihodi</span><b>${km(p.iznos)} KM</b><small>naplaćeno ${km(p.placeno)} KM</small></div>
         <div class="kpi is-minus"><span>Rashodi</span><b>${km(r.iznos)} KM</b><small>plaćeno ${km(r.placeno)} KM</small></div>
         <div class="kpi ${razlika >= 0 ? 'is-plus' : 'is-minus'}"><span>Razlika</span><b>${km(razlika)} KM</b><small>prihodi minus rashodi</small></div>
         <div class="kpi"><span>Nenaplaćeno od kupaca</span><b>${km(p.nije)} KM</b><small>prihodi koji nisu plaćeni</small></div>
         <div class="kpi"><span>Neplaćeno dobavljačima</span><b>${km(r.nije)} KM</b><small>rashodi koji nisu plaćeni</small></div>
-        <div class="kpi"><span>Prodana jaja</span><b>${broj(Math.round(skoljki * 10) / 10)} ško</b><small>${komada ? `i ${broj(komada)} pojedinačnih jaja` : 'konto prihod jaja'}</small></div>
+        ${jaja.length
+    ? `<div class="kpi"><span>Prodana jaja</span><b>${broj(Math.round(skoljki * 10) / 10)} ško</b><small>${komada ? `i ${broj(komada)} pojedinačnih jaja` : 'konto prihod jaja'}</small></div>`
+    : (() => { const k = kolicine(redovi); return `<div class="kpi"><span>Količina</span><b>${k[0] || '0'}</b><small>${k.length > 1 ? `i ${k.slice(1, 4).join(', ')}${k.length > 4 ? ' …' : ''}` : `${cijeli(redovi.length)} stavki`}</small></div>`; })()}
       </div>
       <div class="panels">
         <section class="panel panel-wide"><h2>Prihodi i rashodi po mjesecima</h2>${grafMjeseci(redovi)}</section>
         <section class="panel panel-wide"><h2>Po kontima</h2><p class="sub">Isto kao izvještaj „Pregled troškova” u Accessu.</p>${tabelaKonta(redovi)}</section>
+        <section class="panel panel-wide"><h2>Po opisu</h2>${tabelaOpis(redovi)}</section>
         <section class="panel"><h2>Način isplate</h2>${(() => {
           const g = grupisi(redovi, (x) => x.nisp).sort((a, b) => b.iznos - a.iznos);
-          return `<table class="table"><thead><tr><th>Način</th><th class="num">Stavki</th><th class="num">Iznos</th><th class="num">Plaćeno</th></tr></thead><tbody>${g.map((x) => red([escapeHtml(x.k || '(prazno)'), x.n, km(x.iznos), km(x.placeno)])).join('')}</tbody></table>`;
+          return `<table class="table"><thead><tr><th>Način</th><th class="num">Stavki</th><th class="num">Iznos</th><th class="num">Plaćeno</th></tr></thead><tbody>${g.map((x) => red([escapeHtml(x.k || '(prazno)'), cijeli(x.n), km(x.iznos), km(x.placeno)])).join('')}</tbody></table>`;
         })()}</section>
         <section class="panel"><h2>Odakle su plaćeni rashodi</h2>
           <table class="table"><thead><tr><th>Izvor</th><th class="num">Iznos</th></tr></thead><tbody>
@@ -151,24 +243,14 @@ export function napraviPregled(el, dohvatiRedove) {
         <section class="panel"><h2>Najveći kupci</h2>${tabelaTop(redovi.filter((x) => vrsta(x) === 'p'), 'Kupac')}</section>
         <section class="panel"><h2>Najveći dobavljači</h2>${tabelaTop(redovi.filter((x) => vrsta(x) === 'r'), 'Dobavljač')}</section>
       </div>`;
-
-    el.querySelectorAll('[data-period]').forEach((b) => b.addEventListener('click', () => {
-      const x = periodi().find((pp) => pp.k === b.dataset.period);
-      od = x.od; doDatuma = x.do; odabrano = x.k;
-      crtaj();
-    }));
-    for (const [id, postavi] of [['p-od', (v) => { od = v; }], ['p-do', (v) => { doDatuma = v; }]]) {
-      const input = el.querySelector(`#${id}`);
-      input.addEventListener('change', () => {
-        const pr = unesiDatum(input.value);
-        if (pr.greska) { input.classList.add('is-error'); return; }
-        postavi(pr.vrijednost || '');
-        odabrano = '';
-        crtaj();
-      });
-    }
-    el.querySelector('[data-print]').addEventListener('click', () => window.print());
   }
 
-  return { crtaj, danas: danasIso };
+  // Filteri iz tabele (dugme "Analitika za ovo"): period iz filtera datuma, ostali kako jesu.
+  function postaviFiltere(lista) {
+    const datum = lista.find((f) => f.k === 'datum') || { k: 'datum', od: '', do: '', p: 'sve' };
+    filteri = [datum, ...lista.filter((f) => f.k !== 'datum')];
+    sacuvaj();
+  }
+
+  return { crtaj, postaviFiltere };
 }

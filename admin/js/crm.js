@@ -5,6 +5,7 @@ import { napraviPregled } from './pregled.js';
 import { prijavaGreska } from './prijava.js';
 import { napraviStatus, napraviPotvrdu } from './ui.js';
 import { preuzmiKopiju, danaOd, dana, PODSJETI_DANA } from './kopija.js';
+import { napraviKalkulator } from './kalkulator.js';
 
 const $ = (s) => document.querySelector(s);
 const status = napraviStatus($('[data-status]'));
@@ -26,14 +27,20 @@ const tabela = napraviTabelu({
   pozadina: p,
   status,
   potvrdi,
-  brojac: (t) => { $('[data-count]').textContent = t; },
+  zbirEl: $('[data-zbirovi]'),
+  naAnalizu: (filteri) => {
+    pregled.postaviFiltere(filteri);
+    otvoriTab('pregled');
+  },
 });
 const pregled = napraviPregled($('[data-pregled]'), () => tabela.redovi());
+const kalkulator = napraviKalkulator();
 
 let ucitano = false;
 p.pratiPrijavu(async (korisnik) => {
   $('[data-login]').hidden = !!korisnik;
   $('[data-app]').hidden = !korisnik;
+  kalkulator.vidljiv(!!korisnik);
   if (!korisnik) { $('#email').focus(); return; }
   $('[data-who]').textContent = korisnik.email || '';
   if (ucitano) return;
@@ -60,13 +67,13 @@ $('[data-odjava]').addEventListener('click', async () => {
   location.reload();
 });
 
-document.querySelectorAll('[data-tab]').forEach((t) => t.addEventListener('click', () => {
+function otvoriTab(ime) {
   tabela.potvrdiPolje();
-  document.querySelectorAll('[data-tab]').forEach((x) => x.setAttribute('aria-selected', String(x === t)));
-  document.querySelectorAll('[data-panel]').forEach((x) => { x.hidden = x.dataset.panel !== t.dataset.tab; });
-  if (t.dataset.tab === 'pregled') pregled.crtaj();
-  else tabela.fokus();
-}));
+  document.querySelectorAll('[data-tab]').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.tab === ime)));
+  document.querySelectorAll('[data-panel]').forEach((x) => { x.hidden = x.dataset.panel !== ime; });
+  if (ime === 'pregled') { pregled.crtaj(); window.scrollTo(0, 0); } else tabela.fokus();
+}
+document.querySelectorAll('[data-tab]').forEach((t) => t.addEventListener('click', () => otvoriTab(t.dataset.tab)));
 
 /* Podsjetnik za rezervnu kopiju: kad zadnja kopija (s bilo kojeg uređaja) ima 7 ili više dana. */
 async function podsjetnik() {
