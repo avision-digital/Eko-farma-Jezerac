@@ -126,6 +126,18 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .f-btn { padding: 0 3px 0 5px; font-size: .74rem; }
   .zb { padding: 0 9px; }
 }
+/* Manji ekrani (do 1100px): još malo uže kolone i sitnija slova, i dalje bez horizontalnog skrola. */
+@media (max-width: 1099px) {
+  .grid { --skala: .8; }
+  .g-cell, .g-cell .editor { font-size: .76rem; padding: 0 2px; }
+  .g-titles .g-cell { font-size: .7rem; }
+  .f-btn { padding: 0 2px 0 4px; font-size: .7rem; }
+  .f-btn::after { width: 6px; height: 6px; }
+  .zbirovi { gap: 4px; padding-left: 8px; }
+  .zb { gap: 5px; padding: 0 7px; }
+  .zb small { font-size: .7rem; }
+  .zb b { font-size: .8rem; }
+}
 .podsjetnik { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; margin: 0; padding: 6px 20px; border-bottom: 1px solid var(--line); background: #fbe3c6; color: var(--ink); font-size: .9rem; font-weight: 600; }
 .podsjetnik[hidden] { display: none; }
 .podsjetnik button { min-height: 32px; padding: 3px 16px; border: 0; border-radius: 999px; background: var(--forest); color: var(--white); font: inherit; font-weight: 700; cursor: pointer; transition: background-color .18s, color .18s; }
