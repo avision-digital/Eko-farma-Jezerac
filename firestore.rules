@@ -13,6 +13,11 @@ service cloud.firestore {
       allow read, write: if vlasnik();
     }
 
+    // Fakture (CRM): mjeseci, kupci, artikli i postavke faktura, samo vlasnik.
+    match /fakture/{dokument} {
+      allow read, write: if vlasnik();
+    }
+
     // Sadržaj stranice i fotografije su ionako javni na stranici: čita ih izgradnja pri objavi.
     match /sadrzaj/{dokument} {
       allow read: if true;

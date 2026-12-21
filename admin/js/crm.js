@@ -1,7 +1,8 @@
-/* CRM: prijava, tabovi Troškovi i Pregled, status spremanja. */
+/* CRM: prijava, tabovi Finansije, Fakture i Pregled, status spremanja. */
 import { podaci, probniNacin } from './podaci.js';
 import { napraviTabelu } from './tabela.js';
 import { napraviPregled } from './pregled.js';
+import { napraviFakture } from './fakture.js';
 import { prijavaGreska } from './prijava.js';
 import { napraviStatus, napraviPotvrdu } from './ui.js';
 import { danaOd, dana, PODSJETI_DANA, folderZaKopiju, spremiKopiju, porukaKopije } from './kopija.js';
@@ -34,6 +35,7 @@ const tabela = napraviTabelu({
   },
 });
 const pregled = napraviPregled($('[data-pregled]'), () => tabela.redovi());
+const fakture = napraviFakture({ el: $('[data-panel="fakture"]'), pozadina: p, status, potvrdi });
 const kalkulator = napraviKalkulator();
 
 // Visina gornje trake (na mobitelu ima dva reda) za visinu tabele.
@@ -68,17 +70,19 @@ $('[data-login-form]').addEventListener('submit', async (e) => {
 });
 $('[data-odjava]').addEventListener('click', async () => {
   tabela.potvrdiPolje();
+  await fakture.napusti();
   await p.odjava();
   location.reload();
 });
 
-function otvoriTab(ime) {
+async function otvoriTab(ime) {
   tabela.potvrdiPolje();
+  if (ime !== 'fakture') await fakture.napusti();
   document.querySelectorAll('[data-tab]').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.tab === ime)));
   document.querySelectorAll('[data-panel]').forEach((x) => { x.hidden = x.dataset.panel !== ime; });
   // Na tabu Troškovi stranica se ne skrola (skrola se samo tabela).
   document.documentElement.classList.toggle('u-tabeli', ime === 'troskovi');
-  if (ime === 'pregled') { pregled.crtaj(); window.scrollTo(0, 0); } else tabela.fokus();
+  if (ime === 'pregled') { pregled.crtaj(); window.scrollTo(0, 0); } else if (ime === 'fakture') { fakture.otvori(); window.scrollTo(0, 0); } else tabela.fokus();
 }
 document.querySelectorAll('[data-tab]').forEach((t) => t.addEventListener('click', () => otvoriTab(t.dataset.tab)));
 

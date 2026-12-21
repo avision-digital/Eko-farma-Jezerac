@@ -6,6 +6,9 @@
  * a izmjena jednog polja jedan upis, bez čitanja, pa sve staje u besplatni Firebase plan.
  * Dokument troskovi/_meta (kad je preuzeta zadnja rezervna kopija) nije mjesec i ne sadrži redove.
  *
+ * Fakture su isto po mjesecima (fakture/2026-12, polje "racuni.<id>"), a šifarnici su u tri dokumenta:
+ * fakture/_kupci (kupci.<id>), fakture/_artikli (artikli.<id>) i fakture/_postavke (zaglavlje, veza s kasom...).
+ *
  * Bez Firebase konfiguracije, na localhostu radi probni način: isti podaci, ali u pregledniku (localStorage).
  */
 import { firebaseConfig } from './firebase-config.js';
@@ -33,6 +36,7 @@ async function firebasePozadina() {
   const a = auth.initializeAuth(app, { persistence: [auth.indexedDBLocalPersistence, auth.browserLocalPersistence] });
   const db = fs.initializeFirestore(app, { localCache: fs.persistentLocalCache() });
   const red = (mjesec) => fs.doc(db, 'troskovi', mjesec);
+  const fak = (id) => fs.doc(db, 'fakture', id);
 
   return {
     naziv: 'firebase',
@@ -80,6 +84,34 @@ async function firebasePozadina() {
     },
     spremiMeta: (m) => fs.setDoc(red('_meta'), m, { merge: true }),
 
+    // Fakture: sve odjednom (mjeseci i šifarnici), pri prvom otvaranju taba.
+    async ucitajFakture() {
+      const snimak = await fs.getDocs(fs.collection(db, 'fakture'));
+      const rez = { fakture: [], kupci: {}, artikli: {}, postavke: {} };
+      snimak.forEach((d) => {
+        const p = d.data();
+        if (d.id === '_kupci') rez.kupci = p.kupci || {};
+        else if (d.id === '_artikli') rez.artikli = p.artikli || {};
+        else if (d.id === '_postavke') rez.postavke = p;
+        else if (!d.id.startsWith('_')) for (const [id, f] of Object.entries(p.racuni || {})) rez.fakture.push({ ...f, id });
+      });
+      return rez;
+    },
+    // mergeFields: faktura se upisuje cijela (polja koja više nema se ne zadržavaju), ostale fakture mjeseca ostaju.
+    async spremiFakturu(f, stariMjesec) {
+      const { id, ...podaci } = f;
+      const mjesec = mjesecOd(f.datum);
+      const batch = fs.writeBatch(db);
+      batch.set(fak(mjesec), { racuni: { [id]: podaci } }, { mergeFields: [`racuni.${id}`] });
+      if (stariMjesec && stariMjesec !== mjesec) batch.update(fak(stariMjesec), { [`racuni.${id}`]: fs.deleteField() });
+      await batch.commit();
+    },
+    obrisiFakturu: ({ id, mjesec }) => fs.updateDoc(fak(mjesec), { [`racuni.${id}`]: fs.deleteField() }),
+    // vrsta: 'kupci' ili 'artikli'
+    spremiSifru: (vrsta, id, podaci) => fs.setDoc(fak(`_${vrsta}`), { [vrsta]: { [id]: podaci } }, { mergeFields: [`${vrsta}.${id}`] }),
+    obrisiSifru: (vrsta, id) => fs.updateDoc(fak(`_${vrsta}`), { [`${vrsta}.${id}`]: fs.deleteField() }),
+    spremiPostavkeFaktura: (p) => fs.setDoc(fak('_postavke'), p, { merge: true }),
+
     async ucitajSadrzaj() {
       const d = await fs.getDoc(fs.doc(db, 'sadrzaj', 'stranica'));
       return d.exists() ? d.data() : null;
@@ -116,6 +148,15 @@ function probnaPozadina() {
     async uvezi(redovi) { const sve = {}; for (const { id, ...p } of redovi) sve[id] = p; pisi('troskovi', sve); },
     async ucitajMeta() { return citaj('meta', {}); },
     async spremiMeta(m) { pisi('meta', { ...citaj('meta', {}), ...m }); },
+    async ucitajFakture() {
+      await pauza();
+      return { fakture: Object.entries(citaj('fakture', {})).map(([id, f]) => ({ ...f, id })), kupci: citaj('kupci', {}), artikli: citaj('artikli', {}), postavke: citaj('fpostavke', {}) };
+    },
+    async spremiFakturu(f) { const sve = citaj('fakture', {}); const { id, ...p } = f; sve[id] = p; pisi('fakture', sve); await pauza(); },
+    async obrisiFakturu({ id }) { const sve = citaj('fakture', {}); delete sve[id]; pisi('fakture', sve); await pauza(); },
+    async spremiSifru(vrsta, id, p) { const sve = citaj(vrsta, {}); sve[id] = p; pisi(vrsta, sve); await pauza(); },
+    async obrisiSifru(vrsta, id) { const sve = citaj(vrsta, {}); delete sve[id]; pisi(vrsta, sve); await pauza(); },
+    async spremiPostavkeFaktura(p) { pisi('fpostavke', { ...citaj('fpostavke', {}), ...p }); await pauza(); },
     async ucitajSadrzaj() { return citaj('sadrzaj', null); },
     async spremiSadrzaj(s) { pisi('sadrzaj', s); },
     async spremiObjavu(o) { pisi('objava', o); },

@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>CRM | Eko farma "Jezerac"</title>
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png?v=3">
-  <link rel="stylesheet" href="/admin/admin.css?v=11">
+  <link rel="stylesheet" href="/admin/admin.css?v=12">
 </head>
 <body>
   <!-- Prijava -->
@@ -29,6 +29,7 @@
       <a class="bar-logo" href="/"><img src="/assets/img/logo-svijetli-320.webp" alt="" width="320" height="177">CRM <small data-proba hidden>proba</small></a>
       <nav class="tabs" role="tablist" aria-label="CRM">
         <button class="tab" role="tab" type="button" aria-selected="true" aria-controls="troskovi" id="tab-troskovi" data-tab="troskovi">Finansije</button>
+        <button class="tab" role="tab" type="button" aria-selected="false" aria-controls="fakture" id="tab-fakture" data-tab="fakture">Fakture</button>
         <button class="tab" role="tab" type="button" aria-selected="false" aria-controls="pregled" id="tab-pregled" data-tab="pregled">Pregled</button>
       </nav>
       <div class="bar-right">
@@ -47,6 +48,8 @@
       <div class="zbirovi" data-zbirovi aria-label="Zbirovi prikazanih stavki"></div>
     </section>
 
+    <section id="fakture" role="tabpanel" aria-labelledby="tab-fakture" data-panel="fakture" hidden></section>
+
     <section id="pregled" role="tabpanel" aria-labelledby="tab-pregled" data-panel="pregled" hidden>
       <div class="pregled" data-pregled></div>
     </section>
@@ -61,6 +64,6 @@
     </div>
   </dialog>
 
-  <script type="module" src="/admin/js/crm.js?v=11"></script>
+  <script type="module" src="/admin/js/crm.js?v=12"></script>
 </body>
 </html>
