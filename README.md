@@ -86,7 +86,7 @@ Bez Firebase konfiguracije admin i CRM rade samo na `localhost` u probnom način
 
 ### Kako radi objava
 
-`vercel.json` pokreće `node scripts/build.js`, koji kopira stranicu u `dist/`, iz Firestorea preuzme sadržaj iz admina (javno čitanje), upiše ga u `js/config.js` i HTML (elementi označeni s `data-uredi`, `data-telefon`, `data-email`, `data-facebook`), fotografije snimi pod novim imenom u `assets/img/admin/` i pokrene `scripts/prerender.js` nad `dist/`. Ako je nešto neispravno, izgradnja stane i ostaje prethodna verzija stranice.
+`vercel.json` pokreće `node scripts/build.js`, koji kopira stranicu u `dist/`, iz Firestorea preuzme sadržaj iz admina (javno čitanje), upiše ga u `js/config.js` i HTML (elementi označeni s `data-uredi`, `data-telefon`, `data-email`, `data-facebook`), politiku privatnosti upiše između oznaka `politika:start` i `politika:end`, fotografije snimi pod novim imenom u `assets/img/admin/` i pokrene `scripts/prerender.js` nad `dist/`. Ako je nešto neispravno, izgradnja stane i ostaje prethodna verzija stranice.
 
 Dugme Objavi zove `api/objavi.js`, koji provjeri Firebase prijavu vlasnika pa pozove deploy hook. Prije toga admin upiše objavljenu verziju u `sadrzaj/objava`, a izgradnja čita nju (ako je nema, `sadrzaj/stranica`). Zato i izgradnja pokrenuta pushom na GitHub objavljuje samo ono što je vlasnik objavio, a ne nedovršene izmjene iz admina.
 
@@ -114,7 +114,7 @@ Novi vanjski sadržaj (skripta, font, iframe, analitika) neće raditi dok se nje
 favicon.ico        ikona preglednika, amblem iz logotipa farme (i favicon-32.png, favicon-192.png u assets/img)
 index.html         početna: hero s kombijem koji vodi u webshop, o nama, pokretna traka, galerija, kontakt s mapom
 webshop.html       webshop: kartice školjki, korpa, podaci za dostavu
-privatnost.html    politika privatnosti (noindex): obrt, vlasnik, šta se radi s podacima, rok čuvanja
+privatnost.html    politika privatnosti (noindex); kad se jednom izmijeni u adminu, važi tekst iz admina (admin/js/politika.js)
 robots.txt         pravi ga scripts/prerender.js
 sitemap.xml        pravi ga scripts/prerender.js
 vercel.json        izgradnja (scripts/build.js -> dist/), sigurnosna zaglavlja, preusmjerenje /index.html na / i keširanje

@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Admin | Eko farma "Jezerac"</title>
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png?v=3">
-  <link rel="stylesheet" href="/admin/admin.css?v=13">
+  <link rel="stylesheet" href="/admin/admin.css?v=14">
 </head>
 <body>
   <main class="login" data-login hidden>
@@ -105,6 +105,23 @@
         <p class="sub">Telefon 1 i e-mail se pri objavi upišu i u <a class="tekst-btn" href="/privatnost.html" target="_blank" rel="noopener">politiku privatnosti</a>.</p>
       </section>
 
+      <section class="card" aria-labelledby="h-politika" data-politika>
+        <h2 id="h-politika">Politika privatnosti</h2>
+        <p class="sub">Posljednja izmjena: <span data-politika-datum></span> Datum se mijenja sam kad promijenite tekst. <a class="tekst-btn" href="/privatnost.html" target="_blank" rel="noopener">Pogledaj na stranici</a></p>
+        <button class="btn btn-ghost" type="button" data-politika-otvori aria-expanded="false" aria-controls="politika-okvir">Uredi tekst</button>
+        <div class="uredjivac" id="politika-okvir" data-politika-okvir hidden>
+          <div class="ur-alati" role="toolbar" aria-label="Izgled teksta">
+            <button type="button" data-alat="naslov" aria-pressed="false">Naslov</button>
+            <button type="button" data-alat="podebljano" aria-pressed="false"><b>Podebljano</b></button>
+            <button type="button" data-alat="lista" aria-pressed="false">Lista</button>
+            <button type="button" data-alat="link" aria-pressed="false">Link</button>
+            <button type="button" data-alat="ponisti">Poništi</button>
+          </div>
+          <div class="ur-tekst" data-politika-tekst contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="h-politika" spellcheck="false"></div>
+          <p class="sub">Prvi pasus je na stranici istaknut u okviru. Telefon i e-mail u tekstu dolaze iz dijela Kontakt.</p>
+        </div>
+      </section>
+
       <section class="card" aria-labelledby="h-foto">
         <h2 id="h-foto">Fotografije</h2>
         <p class="sub">Kliknite fotografiju da je zamijenite. Nova se sama izreže na isti oblik i smanji za web, pa raspored stranice ostaje isti.</p>
@@ -141,7 +158,21 @@
     </div>
   </dialog>
 
+  <dialog class="dialog" data-link aria-labelledby="h-link">
+    <form method="dialog" novalidate>
+      <h2 id="h-link">Link</h2>
+      <p data-link-tekst></p>
+      <div class="field" data-link-polje><label for="link-adresa">Adresa stranice ili e-mail</label><input class="input" id="link-adresa" type="text" inputmode="url" autocomplete="off" placeholder="https://"></div>
+      <p class="form-error" role="alert" data-link-greska></p>
+      <div class="dialog-actions">
+        <button class="btn btn-ghost" type="button" data-link-ukloni>Ukloni link</button>
+        <button class="btn btn-ghost" type="button" data-link-odustani>Odustani</button>
+        <button class="btn" type="submit" data-link-spremi>Spremi</button>
+      </div>
+    </form>
+  </dialog>
+
   <script src="/js/config.js"></script>
-  <script type="module" src="/admin/js/admin.js?v=8"></script>
+  <script type="module" src="/admin/js/admin.js?v=9"></script>
 </body>
 </html>

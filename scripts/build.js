@@ -3,7 +3,7 @@
  *
  * 1. Kopira stranicu u dist/ (samo ono što treba biti javno: bez scripts/, README i slično).
  * 2. Ako je Firebase podešen (admin/js/firebase-config.js), preuzme sadržaj iz admina:
- *    školjke i cijene, WhatsApp broj, sate dostave, tekstove, kontakt i fotografije, i upiše ih u dist/.
+ *    školjke i cijene, WhatsApp broj, sate dostave, tekstove, kontakt, politiku privatnosti i fotografije, i upiše ih u dist/.
  * 3. Pokrene prerender nad dist/, da kartice, JSON-LD, robots.txt i sitemap.xml budu usklađeni.
  *
  * Ako je u adminu nešto neispravno ili Firestore nije dostupan, izgradnja stane s greškom,
@@ -97,8 +97,16 @@ function provjeri(s) {
   for (const x of s.proizvodi || []) {
     if (!x.name || !x.badge || !x.desc || !(x.price > 0) || !Number.isInteger(x.eggs) || !Array.isArray(x.tray)) g.push(`školjka "${x.name || '?'}"`);
   }
+  if (s.politika && !ispravnaPolitika(s.politika)) g.push('politika privatnosti');
   if (g.length) throw new Error(`Sadržaj iz admina nije ispravan: ${g.join(', ')}. Ispravite u adminu pa objavite ponovo.`);
 }
+
+// Oblik blokova je opisan u admin/js/politika.js.
+const DOZVOLJEN_LINK = /^(https?:\/\/|mailto:|tel:)[^\s"<>]+$/i;
+const ispravnaPolitika = ({ datum, blokovi }) => /^\d{4}-(0[1-9]|1[0-2])-\d\d$/.test(datum || '')
+  && Array.isArray(blokovi) && blokovi.some((b) => b.v !== 'h2')
+  && blokovi.every((b) => ['h2', 'p', 'li'].includes(b.v) && Array.isArray(b.d) && b.d.length
+    && b.d.every((x) => (x.k ? ['email', 'telefon1'].includes(x.k) : typeof x.t === 'string' && x.t && (!x.a || DOZVOLJEN_LINK.test(x.a)))));
 
 /* ---------- Upis sadržaja ---------- */
 
@@ -152,6 +160,29 @@ function upisiTekstove(html, s, { stari, novi }) {
   html = html.replace(/<a\b[^>]*\sdata-facebook\b[^>]*>/g, (tag) => (novi.kontakt.facebook ? postaviAtribut(tag, 'href', novi.kontakt.facebook) : tag));
   html = html.replace(/<a\b[^>]*\sdata-wa-contact\b[^>]*>/g, (tag) => postaviAtribut(tag, 'href', `https://wa.me/${novi.whatsapp}`));
   return html;
+}
+
+const MJESECI = ['januar', 'februar', 'mart', 'april', 'maj', 'juni', 'juli', 'august', 'septembar', 'oktobar', 'novembar', 'decembar'];
+
+// Politika privatnosti iz admina. Kontakt se upiše sa starim vrijednostima, a upisiTekstove ga zamijeni kao i svuda.
+function upisiPolitiku(html, { datum, blokovi }, stari) {
+  const [g, m, d] = datum.split('-').map(Number);
+  const dio = (x) => {
+    if (x.k === 'email') return `<a href="mailto:${escAtr(stari.email)}" data-email>${escTekst(stari.email)}</a>`;
+    if (x.k === 'telefon1') return `<a href="tel:+${medjunarodni(stari.kontakt.telefoni[0])}" data-telefon="1">${escTekst(stari.kontakt.telefoni[0])}</a>`;
+    const t = x.b ? `<strong>${escTekst(x.t)}</strong>` : escTekst(x.t);
+    return x.a ? `<a href="${escAtr(x.a)}"${/^http/i.test(x.a) ? ' target="_blank" rel="noopener"' : ''}>${t}</a>` : t;
+  };
+  const redovi = [`<p class="legal-date">Posljednja izmjena: <time datetime="${datum}">${d}. ${MJESECI[m - 1]} ${g}.</time></p>`];
+  blokovi.forEach((b, i) => {
+    const t = b.d.map(dio).join('');
+    if (b.v === 'li') {
+      if (blokovi[i - 1]?.v !== 'li') redovi.push('<ul>');
+      redovi.push(`  <li>${t}</li>`);
+      if (blokovi[i + 1]?.v !== 'li') redovi.push('</ul>');
+    } else redovi.push(b.v === 'h2' ? `<h2>${t}</h2>` : `<p${i === 0 ? ' class="legal-lead"' : ''}>${t}</p>`);
+  });
+  return jednom(html, /<!-- politika:start[^>]*-->[\s\S]*?<!-- politika:end -->/, () => `<!-- politika:start -->\n    ${redovi.join('\n    ')}\n    <!-- politika:end -->`, 'oznake politike');
 }
 
 // Fotografija iz admina: base64 verzije -> datoteke s hešom u imenu (slike se keširaju 7 dana).
@@ -248,7 +279,9 @@ async function main() {
     const cfg = upisiConfig(izvor.sadrzaj);
     for (const ime of STRANICE) {
       const p = path.join(DIST, ime);
-      let html = upisiTekstove(fs.readFileSync(p, 'utf8'), izvor.sadrzaj, cfg);
+      let html = fs.readFileSync(p, 'utf8');
+      if (ime === 'privatnost.html' && izvor.sadrzaj.politika) html = upisiPolitiku(html, izvor.sadrzaj.politika, cfg.stari);
+      html = upisiTekstove(html, izvor.sadrzaj, cfg);
       if (ime === 'index.html') html = upisiFotografije(html, izvor.fotografije || []);
       fs.writeFileSync(p, html);
     }

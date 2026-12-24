@@ -304,6 +304,32 @@ html.u-tabeli, html.u-tabeli body { height: 100%; overflow: hidden; overscroll-b
 .card textarea.input { min-height: 0; resize: vertical; line-height: 1.5; }
 .card > .btn { margin-top: 14px; }
 .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.tekst-btn[href] { text-decoration: underline; }
+/* Uređivač politike privatnosti: tekst izgleda kao na stranici. */
+.uredjivac { margin-top: 16px; }
+.ur-alati { position: sticky; top: 56px; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border: 1.5px solid #c4b695; border-bottom: 0; border-radius: 16px 16px 0 0; background: var(--beige); }
+.ur-alati button { min-height: 40px; padding: 4px 14px; border: 1.5px solid transparent; border-radius: 999px; background: var(--white); color: var(--forest); font-weight: 600; cursor: pointer; transition: background-color .18s, border-color .18s, color .18s; }
+.ur-alati button:hover { border-color: var(--orange); }
+.ur-alati button[aria-pressed="true"] { background: var(--forest); color: var(--white); }
+.ur-alati button:disabled { opacity: .5; cursor: default; border-color: transparent; }
+.ur-tekst { padding: 20px clamp(14px, 3vw, 28px) 28px; border: 1.5px solid #c4b695; border-radius: 0 0 16px 16px; background: var(--paper); font-size: 1.05rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; caret-color: var(--forest); }
+.ur-tekst:focus { outline: 0; border-color: var(--forest); box-shadow: 0 0 0 3px rgb(232 134 43 / .35); }
+.ur-tekst.is-error { border-color: var(--error); }
+.ur-tekst > * { max-width: 46rem; margin-inline: auto; }
+.ur-tekst h2 { margin-top: 28px; font-size: 1.45rem; }
+.ur-tekst p, .ur-tekst ul, .ur-tekst ol { margin-top: 10px; margin-bottom: 0; }
+.ur-tekst ul, .ur-tekst ol { padding-left: 1.2em; list-style: disc; }
+.ur-tekst li + li { margin-top: 8px; }
+.ur-tekst li::marker { color: var(--orange); }
+.ur-tekst > p:first-child { margin-top: 0; padding: 14px 18px; border-radius: 16px; background: var(--mint); color: var(--forest); font-weight: 600; }
+.ur-tekst a { color: var(--forest); text-decoration: underline; text-decoration-color: var(--orange); text-underline-offset: .18em; }
+.ur-tekst .ur-kontakt { display: inline-block; max-width: 100%; padding: 0 8px; border-radius: 999px; background: var(--beige); text-decoration: none; cursor: default; }
+.uredjivac > .sub { margin-top: 8px; }
+.dialog [data-link-greska] { color: var(--error); font-weight: 600; }
+@media (max-width: 480px) {
+  .ur-alati { gap: 4px; padding: 6px; }
+  .ur-alati button { flex: 1 1 auto; padding: 4px 3px; font-size: .9rem; }
+}
 .card .sub.is-warn { color: #a34e00; font-weight: 700; }
 .kopija-folder b { color: var(--forest); }
 .tekst-btn { padding: 0; border: 0; background: none; color: var(--green); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

@@ -1,5 +1,5 @@
 /*
- * Admin: školjke i cijene, narudžbe, tekstovi, kontakt i fotografije stranice, objava i uvoz troškova iz Accessa.
+ * Admin: školjke i cijene, narudžbe, tekstovi, kontakt, politika privatnosti i fotografije stranice, objava i uvoz troškova iz Accessa.
  *
  * Sve se sprema samo (Firestore: sadrzaj/stranica i fotografije/{mjesto}). Stranica se mijenja tek
  * dugmetom "Objavi": ono pokrene novu izgradnju na Vercelu, koja pročita sadržaj i upiše ga u HTML.
@@ -9,6 +9,7 @@ import { podaci, probniNacin } from './podaci.js';
 import { prijavaGreska } from './prijava.js';
 import { napraviStatus, napraviPotvrdu } from './ui.js';
 import { pripremiSliku } from './slike.js';
+import { napraviPolitiku, politikaSaStranice, politikaPrazna } from './politika.js';
 import { escapeHtml, cijeli, unesiBroj } from './format.js';
 import { preuzmiExcel, procitajKopiju, opisRedova, danaOd, dana, PODSJETI_DANA, mozeFolder, imeFoldera, izaberiFolder, folderZaKopiju, spremiKopiju, porukaKopije } from './kopija.js';
 
@@ -87,6 +88,7 @@ function greske(s) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p['kontakt.email'] || '')) g.push('E-mail nije ispravan.');
   if (p['kontakt.facebook'] && !/^https:\/\/(www\.|m\.)?facebook\.com\//.test(p['kontakt.facebook'])) g.push('Facebook adresa mora počinjati s https://www.facebook.com/');
   for (const [k, v] of Object.entries(p)) if (!k.startsWith('kontakt.telefon2') && !k.startsWith('kontakt.facebook') && !String(v ?? '').trim()) g.push(`Polje "${OZNAKE[k] || k}" je prazno.`);
+  if (s.politika && politikaPrazna(s.politika)) g.push('Politika privatnosti nema teksta.');
   if (!s.proizvodi.length) g.push('Webshop mora imati bar jednu školjku.');
   s.proizvodi.forEach((x, i) => {
     const n = `Školjka ${i + 1}${x.name ? ` (${x.name})` : ''}`;
@@ -111,7 +113,7 @@ try {
 if (probniNacin) { $('[data-proba-note]').hidden = false; $('[data-proba]').hidden = false; }
 for (const el of $$('[data-polje]')) OZNAKE[el.dataset.polje] = $(`label[for="${el.id}"]`)?.textContent || el.dataset.polje;
 
-let s; // sadržaj: { polja, proizvodi, izmijenjeno, objavljeno }
+let s; // sadržaj: { polja, proizvodi, politika (null dok se ne mijenja), izmijenjeno, objavljeno }
 let mjesta; // { glavne, galerija } sa stranice
 let fotografije = new Map(); // id -> spremljena fotografija
 
@@ -124,16 +126,18 @@ p.pratiPrijavu(async (korisnik) => {
   if (ucitano) return;
   status('Učitavam…');
   try {
-    const [stranica, spremljeno, foto] = await Promise.all([procitajStranicu(), p.ucitajSadrzaj(), p.ucitajFotografije()]);
+    const [stranica, spremljeno, foto, politikaNaStranici] = await Promise.all([procitajStranicu(), p.ucitajSadrzaj(), p.ucitajFotografije(), politikaSaStranice()]);
     mjesta = stranica;
     s = {
       polja: { ...stranica.polja, ...(spremljeno?.polja || {}) },
       proizvodi: spremljeno?.proizvodi || FARMA.products.map((x) => ({ ...x })),
+      politika: spremljeno?.politika || null,
       izmijenjeno: spremljeno?.izmijenjeno || null,
       objavljeno: spremljeno?.objavljeno || null,
     };
     fotografije = new Map(foto.map((f) => [f.id, f]));
     popuniPolja();
+    politika.postavi(politikaNaStranici, s.politika);
     crtajProizvode();
     crtajFotografije();
     stanjeObjave();
@@ -216,10 +220,20 @@ function popuniPolja() {
       rastegni(el);
       s.polja[el.dataset.polje] = el.value;
       el.classList.toggle('is-error', !el.value.trim() && !/telefon2|facebook/.test(el.dataset.polje));
+      politika.osvjeziKontakt();
       spremi();
     });
   }
 }
+
+/* ---------- Politika privatnosti ---------- */
+
+const politika = napraviPolitiku({
+  el: $('[data-politika]'),
+  link: $('[data-link]'),
+  kontakt: () => ({ email: s.polja['kontakt.email'] || '', telefon1: s.polja['kontakt.telefon1'] || '' }),
+  promjena(nova) { s.politika = nova; spremi(); },
+});
 
 /* ---------- Školjke i cijene ---------- */
 
@@ -402,7 +416,7 @@ $('[data-objavi]').addEventListener('click', async (e) => {
     await spremiOdmah();
     if (naCekanju) throw new Error('sadržaj nije spremljen, provjerite internet');
     // Objavljena verzija se čuva posebno: izgradnja je čita, pa nedovršene izmjene ne idu na stranicu.
-    await p.spremiObjavu({ polja: structuredClone(s.polja), proizvodi: structuredClone(s.proizvodi), kada: new Date().toISOString() });
+    await p.spremiObjavu({ polja: structuredClone(s.polja), proizvodi: structuredClone(s.proizvodi), politika: structuredClone(s.politika), kada: new Date().toISOString() });
     if (probniNacin) {
       await new Promise((r) => setTimeout(r, 400));
     } else {
