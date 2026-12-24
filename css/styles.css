@@ -263,18 +263,17 @@ a { color: inherit; }
   font-size: 1rem;
 }
 .bottom-credit { display: inline-flex; align-items: center; gap: 8px; padding-block: 8px; margin-block: -8px; text-decoration: none; transition: color .2s; }
-.bottom-credit b { padding-bottom: 2px; background: linear-gradient(var(--orange), var(--orange)) left bottom / 0 2px no-repeat; color: var(--forest); font-weight: 700; transition: background-size .3s ease-out; }
-/* Na hover se tekst i jaje zajedno odignu, a jaje se uz to polako nagne i malo poveća.
+.bottom-credit b { display: inline-block; padding-bottom: 2px; background: linear-gradient(var(--orange), var(--orange)) left bottom / 0 2px no-repeat; color: var(--forest); font-weight: 700; transition: background-size .3s ease-out, translate .7s cubic-bezier(.3, 1.4, .6, 1); }
+/* Na hover se ime studija i jaje zajedno odignu, a jaje se uz to polako nagne i malo poveća.
    Pomjeraju se dijelovi, ne sam link, da se rub ne izmakne ispod kursora i ne treperi. */
-.bottom-credit-tekst { transition: translate .7s cubic-bezier(.3, 1.4, .6, 1); }
-.bottom-credit:hover .bottom-credit-tekst, .bottom-credit:focus-visible .bottom-credit-tekst,
-.bottom-credit:hover .bottom-credit-logo, .bottom-credit:focus-visible .bottom-credit-logo { translate: 0 -4px; }
+.bottom-credit:hover b, .bottom-credit:focus-visible b,
+.bottom-credit:hover .bottom-credit-logo, .bottom-credit:focus-visible .bottom-credit-logo { translate: 0 -5px; }
 /* Kružić se podiže do vizuelnog centra teksta (sredina između osnovne linije i vrha slova). */
 .bottom-credit-logo { position: relative; top: -.11em; display: grid; flex: none; place-items: center; width: 28px; height: 34px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: var(--forest); transition: translate .7s cubic-bezier(.3, 1.4, .6, 1), transform .7s cubic-bezier(.3, 1.4, .6, 1); }
 /* Znak sjedi u širem, donjem dijelu jajeta, a malo je udesno jer su puna slova AV lijevo od svijetle tačke. */
 .bottom-credit img { width: 18px; height: auto; translate: .6px 1.2px; }
 .bottom-credit:hover b, .bottom-credit:focus-visible b { background-size: 100% 2px; }
-.bottom-credit:hover .bottom-credit-logo, .bottom-credit:focus-visible .bottom-credit-logo { transform: rotate(-20deg) scale(1.15); }
+.bottom-credit:hover .bottom-credit-logo, .bottom-credit:focus-visible .bottom-credit-logo { transform: rotate(-10deg) scale(1.05); }
 .bottom-link { margin-left: 6px; padding-bottom: 2px; background: linear-gradient(var(--orange), var(--orange)) left bottom / 0 2px no-repeat; color: var(--forest); font-weight: 600; text-decoration: none; white-space: nowrap; transition: background-size .3s ease-out; }
 .bottom-link:hover, .bottom-link:focus-visible { background-size: 100% 2px; }
 /* Ulaz u admin: malo dugme, ne odvlači pažnju kupcima. */
