@@ -189,6 +189,17 @@ for (const page of PAGES) {
   console.log('upisano:', page.file);
 }
 
+// Politika privatnosti nije u PAGES (noindex, bez canonicala, JSON-LD-a i sitemapa), ali ima oznake za dijeljenje.
+{
+  const file = path.join(ROOT, 'privatnost.html');
+  let html = fs.readFileSync(file, 'utf8');
+  html = replaceOnce(html, /<meta property="og:url" content="[^"]*">/, `<meta property="og:url" content="${SITE}/privatnost.html">`, 'og:url');
+  html = replaceOnce(html, /<meta property="og:image" content="[^"]*">/, `<meta property="og:image" content="${OG_IMAGE}">`, 'og:image');
+  html = replaceOnce(html, /<meta name="twitter:image" content="[^"]*">/, `<meta name="twitter:image" content="${OG_IMAGE}">`, 'twitter:image');
+  fs.writeFileSync(file, html);
+  console.log('upisano: privatnost.html');
+}
+
 /* ---------- robots.txt i sitemap.xml ---------- */
 
 fs.writeFileSync(path.join(ROOT, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /api/\n\nSitemap: ${SITE}/sitemap.xml\n`);
