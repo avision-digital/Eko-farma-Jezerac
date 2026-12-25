@@ -12,9 +12,10 @@ import { noviId, mjesecOd } from './podaci.js';
 import { r2, obracun, ukupno, oznaka, PLACANJE, ZADANE_POSTAVKE, prazanKupac, praznaStavka, praznaStavkaJe, novaFaktura, jePredracun } from './faktura.js';
 import { stampaj } from './faktura-stampa.js';
 import {
-  GreskaKase, NepoznatIshod, KOMANDE, ZADANA_ADRESA, napraviKasu, racunXml, zahtjevXml, unosNovcaXml,
-  datumKase, noviBrojZahtjeva, ispravanKupac, folderPodrzan, izaberiFolder,
+  GreskaKase, NepoznatIshod, KOMANDE, ZADANA_ADRESA, napraviKasu, cijenaKase, faliKupcu,
+  noviBrojZahtjeva, ispravanKupac, folderPodrzan, izaberiFolder,
 } from './tring.js';
+import { ukrasiIzbore } from './izbor.js';
 
 const POGLEDI = [['lista', 'Fakture'], ['kupci', 'Kupci'], ['artikli', 'Artikli'], ['kasa', 'Kasa'], ['postavke', 'Postavke']];
 const KUPAC_POLJA = [['naziv', 'Naziv'], ['idBroj', 'ID broj'], ['pdvBroj', 'PDV broj'], ['adresa', 'Adresa'], ['postanskiBroj', 'Poštanski broj'], ['mjesto', 'Mjesto'], ['zemlja', 'Zemlja']];
@@ -38,6 +39,8 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
   const P = () => ({ ...ZADANE_POSTAVKE, ...S.postavke });
   const kasaLokalno = () => citajLokalno(KASA_KLJUC, {});
   const kasa = napraviKasu(() => kasaLokalno());
+  // Iznos fiskalnog računa: kasa prima cijene s 2 decimale, pa može biti koji fening manji od fakture.
+  const iznosKase = (stavke) => ukupno(stavke.map((s) => ({ ...s, cijena: cijenaKase(s.cijena, kasa.nacin()) })));
   const kalendar = new KalendarPolje();
   const combo = napraviCombo();
   window.addEventListener('scroll', () => { if (kalendar.otvoren) kalendar.smjesti(); if (combo.otvoren) combo.smjesti(); }, { passive: true, capture: true });
@@ -89,6 +92,7 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
     const aktivan = S.pogled === 'faktura' ? 'lista' : S.pogled;
     el.querySelectorAll('[data-pogled]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pogled === aktivan)));
     ({ lista: crtajListu, faktura: crtajFakturu, kupci: crtajKupce, artikli: crtajArtikle, kasa: crtajKasu, postavke: crtajPostavke })[S.pogled]();
+    ukrasiIzbore(el);
   }
 
   /* ---------- Lista faktura ---------- */
@@ -111,7 +115,7 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
     V.innerHTML = `
       <div class="fak-head">
         <div><h1>Fakture</h1><p class="sub" data-sazetak></p></div>
-        <button class="btn btn-orange" type="button" data-nova>+ Nova faktura</button>
+        <button class="btn btn-orange" type="button" data-nova><span class="plus" aria-hidden="true"></span>Nova faktura</button>
       </div>
       <div class="fak-alat">
         <input class="input" type="search" placeholder="Traži broj, kupca ili stavku" aria-label="Traži fakture" data-q value="${h(S.q)}">
@@ -136,7 +140,7 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
   }
 
   function stanjeFakture(f) {
-    if (f.reklamirani) return `<span class="fak-oznaka is-rek">Reklamiran (${h(f.reklamirani.broj)})</span>`;
+    if (f.reklamirani) return `<span class="fak-oznaka is-rek">Reklamiran${f.reklamirani.broj ? ` (${h(f.reklamirani.broj)})` : ''}</span>`;
     if (f.fiskalni) return `<span class="fak-oznaka is-fis">${h(f.fiskalni.broj)}</span>`;
     if (f.nalog) return '<span class="fak-oznaka is-ceka">Čeka kasu</span>';
     if (jePredracun(f)) return '<span class="fak-oznaka">Predračun</span>';
@@ -238,13 +242,13 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
               <div data-st></div>
             </div>
             <div class="st-dno">
-              <button class="btn btn-ghost" type="button" data-dodaj>+ Dodaj stavku</button>
+              <button class="btn btn-ghost" type="button" data-dodaj><span class="plus" aria-hidden="true"></span>Dodaj stavku</button>
               <div class="st-ukupno"><span>Ukupno</span><b data-ukupno></b></div>
             </div>
           </section>
           <section class="card fak-napomena">
             <div class="card-glava"><h2><label for="f-nap">Napomena</label></h2>
-              <select class="input fak-tekstovi" aria-label="Ubaci tekst u napomenu" data-tekstovi>
+              <select class="input fak-tekstovi" aria-label="Ubaci tekst u napomenu" data-tekstovi${p.tekstovi?.length ? '' : ' hidden'}>
                 <option value="">Tekstovi…</option>${(p.tekstovi || []).map((t, i) => `<option value="${i}">${h(t)}</option>`).join('')}
               </select>
             </div>
@@ -333,7 +337,7 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
     V.querySelector('[data-dat="datumIsp"]').value = prikaziDatum(f.datumIsp);
     const st = V.querySelector('[data-stanje]');
     st.className = 'fak-stanje';
-    if (f.reklamirani) { st.classList.add('is-rek'); st.textContent = `Fiskalni račun ${f.fiskalni?.broj ?? ''} je reklamiran (reklamirani račun br. ${f.reklamirani.broj})`; } else if (f.fiskalni) { st.classList.add('is-fis'); st.textContent = `Fiskalni račun br. ${f.fiskalni.broj}${f.fiskalni.datum ? `, ${f.fiskalni.datum}` : ''}${f.fiskalni.vrijeme ? ` u ${f.fiskalni.vrijeme}` : ''}`; } else if (f.nalog) { st.classList.add('is-ceka'); st.textContent = 'Račun je poslan na kasu, odgovor nije stigao'; } else st.textContent = jePredracun(f) ? 'Predračun, ne ide na kasu' : 'Nije fiskalizovana';
+    if (f.reklamirani) { st.classList.add('is-rek'); st.textContent = `Fiskalni račun ${f.fiskalni?.broj ?? ''} je reklamiran${f.reklamirani.broj ? ` (reklamirani račun br. ${f.reklamirani.broj})` : ''}`; } else if (f.fiskalni) { st.classList.add('is-fis'); st.textContent = `Fiskalni račun br. ${f.fiskalni.broj}${f.fiskalni.datum ? `, ${f.fiskalni.datum}` : ''}${f.fiskalni.vrijeme ? ` u ${f.fiskalni.vrijeme}` : ''}`; } else if (f.nalog) { st.classList.add('is-ceka'); st.textContent = 'Račun je poslan na kasu, odgovor nije stigao'; } else st.textContent = jePredracun(f) ? 'Predračun, ne ide na kasu' : 'Nije fiskalizovana';
     V.querySelector('[data-uredi]').disabled = zakljucana(f);
     crtajAkcije();
   }
@@ -509,7 +513,7 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
     reklamirani: (b) => izdajRacun(b, true),
     duplikat: async (b) => {
       const f = S.f;
-      await nalog(b, { opis: `Duplikat fiskalnog računa ${f.fiskalni.broj}`, komanda: KOMANDE.duplikat, xml: (bz) => zahtjevXml(bz, 3, { BrojRacuna: f.fiskalni.broj }) });
+      await nalog(b, { opis: `Duplikat fiskalnog računa ${f.fiskalni.broj}`, vrsta: 'duplikat', podaci: { broj: f.fiskalni.broj } });
     },
     rucno: async () => {
       const f = S.f;
@@ -520,7 +524,7 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
         potvrda: 'Spremi',
       });
       if (!v) return;
-      f.fiskalni = { broj: v.broj.trim(), datum: v.datum.trim(), vrijeme: v.vrijeme.trim(), iznos: ukupno(f.stavke), rucno: true };
+      f.fiskalni = { broj: v.broj.trim(), datum: v.datum.trim(), vrijeme: v.vrijeme.trim(), iznos: iznosKase(f.stavke), rucno: true };
       f.nalog = null;
       await spremiOdmah();
       osvjeziGlavu();
@@ -549,10 +553,10 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
   };
 
   function primijeniOdgovor(f, o, reklamirani) {
-    const zapis = { broj: o.polja.BrojFiskalnogRacuna || '', datum: o.polja.DatumFiskalnogRacuna || '', vrijeme: o.polja.VrijemeFiskalnogRacuna || '', iznos: Number(o.polja.IznosFiskalnogRacuna) || ukupno(f.stavke) };
+    const zapis = { broj: o.polja.BrojFiskalnogRacuna || '', datum: o.polja.DatumFiskalnogRacuna || '', vrijeme: o.polja.VrijemeFiskalnogRacuna || '', iznos: Number(o.polja.IznosFiskalnogRacuna) || iznosKase(f.stavke) };
     if (reklamirani) f.reklamirani = zapis; else f.fiskalni = zapis;
     f.nalog = null;
-    dnevnik(`Faktura ${oznaka(f)}: ${reklamirani ? 'reklamirani' : 'fiskalni'} račun br. ${zapis.broj}, ${km(zapis.iznos)} KM`, 'ok');
+    dnevnik(`Faktura ${oznaka(f)}: ${reklamirani ? 'reklamirani' : 'fiskalni'} račun${zapis.broj ? ` br. ${zapis.broj}` : ''}, ${km(zapis.iznos)} KM`, 'ok');
     spremiOdmah().then(() => { if (S.f?.id === f.id) osvjeziGlavu(); });
   }
 
@@ -585,31 +589,35 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
       if (!provjeriBroj()) { await obavijest('Broj fakture', 'Ispravite broj fakture prije fiskalnog računa.'); return; }
     }
     const iznos = ukupno(stavke);
+    const naKasi = iznosKase(stavke);
     const k = f.kupac || {};
+    const fali = kasa.nacin() === 'access' ? faliKupcu(k) : '';
+    if (fali) { await obavijest('Podaci o kupcu nisu potpuni', `Kasa uz ID broj kupca traži i adresu i mjesto. Dopišite: ${fali}.`); return; }
+    const razlika = naKasi !== iznos ? ` Faktura je na ${km(iznos)} KM, ali kasa prima cijene samo s 2 decimale.` : '';
     const bezKupca = k.naziv && !ispravanKupac(k) ? ` Kupac „${k.naziv}” nema ispravan ID broj, pa račun ide bez kupca.` : '';
     const ok = reklamirani
-      ? await potvrdi('Reklamirani račun', `Reklamirani račun poništava fiskalni račun br. ${f.fiskalni.broj} na ${km(f.fiskalni.iznos || iznos)} KM (${f.placanje}).${f.placanje === 'Gotovina' ? ' Kasa tada vraća gotovinu, pa u njoj mora biti dovoljno novca.' : ''} Kasa ga odmah štampa i to se ne može vratiti.`, 'Štampaj reklamirani')
-      : await potvrdi('Fiskalni račun', `Izdati fiskalni račun na ${km(iznos)} KM, plaćanje ${f.placanje}?${bezKupca} Kasa ga odmah štampa.`, 'Štampaj račun');
+      ? await potvrdi('Reklamirani račun', `Reklamirani račun poništava fiskalni račun br. ${f.fiskalni.broj} na ${km(f.fiskalni.iznos || naKasi)} KM (${f.placanje}).${f.placanje === 'Gotovina' ? ' Kasa tada vraća gotovinu, pa u njoj mora biti dovoljno novca.' : ''} Kasa ga odmah štampa i to se ne može vratiti.`, 'Štampaj reklamirani')
+      : await potvrdi('Fiskalni račun', `Izdati fiskalni račun na ${km(naKasi)} KM, plaćanje ${f.placanje}?${razlika}${bezKupca} Kasa ga odmah štampa.`, 'Štampaj račun');
     if (!ok) return;
     try { await sifreStavki(stavke); await spremiKupca(f); } catch (e) { console.error(e); await obavijest('Artikli nisu spremljeni', 'Provjerite internet i pokušajte ponovo.'); return; }
     const p = P();
     const bz = noviBrojZahtjeva();
-    const xml = racunXml({
-      brojZahtjeva: bz, reklamirani, kupac: k, placanje: f.placanje, stopa: p.stopa,
+    const vrsta = reklamirani ? 'reklamirani' : 'racun';
+    const podaci = {
+      kupac: k, placanje: f.placanje, stopa: p.stopa,
       stavke: stavke.map((s) => ({ sifra: s.sifra, naziv: s.opis, jm: s.jm, cijena: s.cijena, kol: s.kol, rabat: s.rabat })),
       brojRacuna: reklamirani ? f.fiskalni.broj : '',
-    });
-    const komanda = reklamirani ? KOMANDE.reklamirani : KOMANDE.racun;
+    };
     // Nalog se zapiše u fakturu prije slanja: ako se stranica zatvori usred štampe, vidi se da je račun možda izdat.
     f.stavke = stavke.length ? stavke : f.stavke;
-    f.nalog = { reklamirani, brojZahtjeva: bz, komanda, nacin: kasa.nacin(), vrijeme: sada() };
+    f.nalog = { reklamirani, brojZahtjeva: bz, komanda: KOMANDE[vrsta], nacin: kasa.nacin(), vrijeme: sada() };
     if (!(await spremiOdmah())) { f.nalog = null; return; }
     crtajStavke();
     osvjeziGlavu();
     b.disabled = true;
     status(reklamirani ? 'Šaljem reklamirani račun na kasu…' : 'Šaljem račun na kasu…');
     try {
-      const o = await kasa.posalji(komanda, xml, bz);
+      const o = await kasa.posalji(vrsta, podaci, bz);
       status(reklamirani ? 'Reklamirani račun je odštampan' : 'Fiskalni račun je odštampan');
       primijeniOdgovor(f, o, reklamirani);
     } catch (e) {
@@ -707,7 +715,7 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
     V.innerHTML = `
       <div class="fak-head">
         <div><h1>Kupci</h1><p class="sub">${cijeli(Object.keys(S.kupci).length)} kupaca. Novi kupac se upiše i sam, iz fakture.</p></div>
-        <button class="btn btn-orange" type="button" data-novi>+ Novi kupac</button>
+        <button class="btn btn-orange" type="button" data-novi><span class="plus" aria-hidden="true"></span>Novi kupac</button>
       </div>
       <div class="fak-alat"><input class="input" type="search" placeholder="Traži kupca" aria-label="Traži kupca" data-q value="${h(S.kq)}"></div>
       <div class="panel fak-lista">${lista.length ? `
@@ -759,7 +767,7 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
     V.innerHTML = `
       <div class="fak-head">
         <div><h1>Artikli</h1><p class="sub">Artikli se biraju u stavkama fakture. Šifra je ona pod kojom artikal ide na kasu.</p></div>
-        <button class="btn btn-orange" type="button" data-novi>+ Novi artikal</button>
+        <button class="btn btn-orange" type="button" data-novi><span class="plus" aria-hidden="true"></span>Novi artikal</button>
       </div>
       <div class="fak-alat"><input class="input" type="search" placeholder="Traži artikal" aria-label="Traži artikal" data-q value="${h(S.aq)}"></div>
       <div class="panel fak-lista">${lista.length ? `
@@ -814,16 +822,16 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
   }
 
   // Nalog kasi koji nije račun (izvještaji, gotovina, duplikat).
-  async function nalog(b, { opis, komanda, xml, pitanje }) {
+  async function nalog(b, { opis, vrsta, podaci = {}, pitanje }) {
     try { await kasa.pripremi(); } catch (e) { await obavijest('Kasa nije spremna', e.message); return false; }
     if (pitanje && !(await potvrdi(pitanje[0], pitanje[1], pitanje[2]))) return false;
     b.disabled = true;
     status(`${opis}…`);
     try {
-      const bz = noviBrojZahtjeva();
-      await kasa.posalji(komanda, xml(bz), bz);
+      const o = await kasa.posalji(vrsta, podaci, noviBrojZahtjeva());
       status(`${opis}: urađeno`);
       dnevnik(opis, 'ok');
+      if (o.upozorenje) { dnevnik(o.upozorenje, 'greska'); await obavijest('Pogledajte traku na kasi', o.upozorenje); }
       return true;
     } catch (e) {
       status('');
@@ -835,7 +843,7 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
 
   function crtajKasu() {
     const lok = kasaLokalno();
-    const nacin = lok.nacin || 'direktno';
+    const nacin = kasa.nacin();
     const d = new Date();
     const prosli = new Date(d.getFullYear(), d.getMonth() - 1, 1);
     const od = `${prosli.getFullYear()}-${pad(prosli.getMonth() + 1)}-01`;
@@ -846,7 +854,7 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
         <section class="card">
           <h2>Izvještaji i gotovina</h2>
           <div class="kasa-red">
-            <div><b>Zaključi kasu</b><span>Dnevni izvještaj. Nulira dnevni promet, radi se jednom, na kraju dana.</span></div>
+            <div><b>Zaključi kasu</b><span>Dnevni izvještaj<span data-za="access"> i izvještaj po artiklima</span>. Nulira dnevni promet, radi se jednom, na kraju dana.</span></div>
             <button class="btn" type="button" data-k="dnevni">Zaključi kasu</button>
           </div>
           <div class="kasa-red">
@@ -865,27 +873,29 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
           </div>
           <div class="kasa-red">
             <div><b>Duplikat računa</b><span>Ponovo štampa fiskalni račun s trake.</span>
-              <span class="kasa-od-do"><label>Broj računa <input class="input" data-kd="dup" inputmode="numeric" autocomplete="off"></label></span></div>
+              <span class="kasa-od-do"><label>Broj računa <input class="input" data-kd="dup" inputmode="numeric" autocomplete="off"></label><label class="kvacica" data-za="access"><input type="checkbox" data-kd="dup-rek"> Reklamirani račun</label></span></div>
             <button class="btn btn-ghost" type="button" data-k="duplikat">Štampaj duplikat</button>
           </div>
         </section>
         <section class="card">
           <h2>Veza s kasom</h2>
-          <p class="sub">Radi samo na računaru na kom je Tring Fiscal Server, u Chromeu ili Edgeu.</p>
+          <p class="sub">Radi samo na računaru uz koji je kasa, u Chromeu ili Edgeu. Tring Fiscal Server mora biti upaljen.</p>
           <div class="kasa-nacin" role="radiogroup" aria-label="Način veze">
-            <label><input type="radio" name="kasa-nacin" value="direktno"${nacin === 'direktno' ? ' checked' : ''}> <span><b>Direktno</b> Tring server prima naloge na adresi ispod. U njegovim postavkama mora biti uključeno <i>KoristitiCORS</i>.</span></label>
-            <label><input type="radio" name="kasa-nacin" value="folder"${nacin === 'folder' ? ' checked' : ''}${folderPodrzan() ? '' : ' disabled'}> <span><b>Preko foldera</b> Nalozi idu u folder koji Tring server skenira (zadano C:\\Tring\\xml).${folderPodrzan() ? '' : ' Ovaj preglednik to ne podržava.'}</span></label>
+            <label><input type="radio" name="kasa-nacin" value="access"${nacin === 'access' ? ' checked' : ''}> <span><b>Kao Access</b> Nalozi idu u folder C:\\tremol, isto kao iz Accessa. U Tring serveru se ništa ne mijenja, a Access i dalje može štampati.${folderPodrzan() ? '' : ' Ovaj preglednik to ne podržava: otvorite CRM u Chromeu ili Edgeu na računaru.'}</span></label>
+            <label><input type="radio" name="kasa-nacin" value="direktno"${nacin === 'direktno' ? ' checked' : ''}> <span><b>Direktno na server</b> Tring server prima naloge na adresi ispod. U njegovim postavkama mora biti uključeno <i>KoristitiCORS</i>.</span></label>
+            <label><input type="radio" name="kasa-nacin" value="folder"${nacin === 'folder' ? ' checked' : ''}${folderPodrzan() ? '' : ' disabled'}> <span><b>Tringov folder</b> Nalozi idu u folder koji Tring server skenira (C:\\Tring\\xml). Traži promjenu u Tring serveru, poslije koje Access više ne štampa.${folderPodrzan() ? '' : ' Ovaj preglednik to ne podržava.'}</span></label>
           </div>
           <div class="field" data-za="direktno"><label for="kasa-adresa">Adresa Tring servera</label><input class="input" id="kasa-adresa" data-adresa value="${h(lok.adresa || ZADANA_ADRESA)}" autocomplete="off"></div>
-          <div class="field" data-za="folder"><span class="kasa-folder"><span data-folder-ime>Folder nije izabran</span><button class="btn btn-ghost" type="button" data-folder>Izaberi folder</button></span></div>
+          <div class="field" data-za="access folder"><span class="kasa-folder"><span data-folder-ime></span><button class="btn btn-ghost" type="button" data-folder>Izaberi folder</button></span></div>
           <div class="btn-row"><button class="btn" type="button" data-provjeri>Provjeri vezu</button></div>
           <p class="sub" data-veza></p>
         </section>
         <section class="card fak-dnevnik"><h2>Zadnji nalozi na ovom računaru</h2><div data-dnevnik></div></section>
       </div>`;
     const prikaziNacin = () => {
-      const n = kasaLokalno().nacin || 'direktno';
-      V.querySelectorAll('[data-za]').forEach((x) => { x.hidden = x.dataset.za !== n; });
+      const n = kasa.nacin();
+      V.querySelectorAll('[data-za]').forEach((x) => { x.hidden = !x.dataset.za.split(' ').includes(n); });
+      kasa.folderIme().then((ime) => { const t = V.querySelector('[data-folder-ime]'); if (t) t.textContent = ime ? `Folder: ${ime}` : n === 'access' ? 'Izaberite folder C:\\tremol' : 'Folder nije izabran'; });
     };
     V.querySelectorAll('input[name="kasa-nacin"]').forEach((r) => r.addEventListener('change', () => {
       localStorage.setItem(KASA_KLJUC, JSON.stringify({ ...kasaLokalno(), nacin: r.value }));
@@ -897,10 +907,9 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
       e.target.value = a;
       localStorage.setItem(KASA_KLJUC, JSON.stringify({ ...kasaLokalno(), adresa: a }));
     });
-    kasa.folderIme().then((n) => { if (n) V.querySelector('[data-folder-ime]').textContent = `Folder: ${n}`; });
     V.querySelector('[data-folder]').addEventListener('click', async () => {
       try {
-        const fh = await izaberiFolder();
+        const fh = await izaberiFolder(kasa.nacin());
         kasa.postaviFolder(fh);
         V.querySelector('[data-folder-ime]').textContent = `Folder: ${fh.name}`;
       } catch (e) { if (e.name !== 'AbortError') obavijest('Folder nije izabran', e.message); }
@@ -926,22 +935,23 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
     const v = (k) => V.querySelector(`[data-kd="${k}"]`)?.value || '';
     const a = b.dataset.k;
     if (a === 'dnevni') {
-      await nalog(b, { opis: 'Dnevni izvještaj (zaključenje kase)', komanda: KOMANDE.dnevni, xml: (bz) => zahtjevXml(bz, 4), pitanje: ['Zaključi kasu', 'Dnevni izvještaj nulira dnevni promet kase i radi se jednom, na kraju dana. Odštampati ga sada?', 'Zaključi kasu'] });
+      await nalog(b, { opis: 'Dnevni izvještaj (zaključenje kase)', vrsta: 'dnevni', pitanje: ['Zaključi kasu', 'Dnevni izvještaj nulira dnevni promet kase i radi se jednom, na kraju dana. Odštampati ga sada?', 'Zaključi kasu'] });
     } else if (a === 'presjek') {
-      await nalog(b, { opis: 'Presjek stanja', komanda: KOMANDE.presjek, xml: (bz) => zahtjevXml(bz, 3) });
+      await nalog(b, { opis: 'Presjek stanja', vrsta: 'presjek' });
     } else if (a === 'periodicni') {
       const od = unesiDatum(v('od')).vrijednost;
       const doD = unesiDatum(v('do')).vrijednost;
       if (!od || !doD || od > doD) { await obavijest('Period', 'Upišite ispravne datume od i do.'); return; }
-      await nalog(b, { opis: `Periodični izvještaj ${prikaziDatum(od)} – ${prikaziDatum(doD)}`, komanda: KOMANDE.periodicni, xml: (bz) => zahtjevXml(bz, 5, { odDatuma: datumKase(od), doDatuma: datumKase(doD, true) }) });
+      await nalog(b, { opis: `Periodični izvještaj ${prikaziDatum(od)} – ${prikaziDatum(doD)}`, vrsta: 'periodicni', podaci: { od, do: doD } });
     } else if (a === 'unos') {
       const iznos = unesiBroj(v('iznos')).vrijednost;
       if (!(iznos > 0)) { await obavijest('Iznos', 'Upišite iznos gotovine.'); return; }
-      if (await nalog(b, { opis: `Unos gotovine ${km(iznos)} KM`, komanda: KOMANDE.unosNovca, xml: (bz) => unosNovcaXml(bz, iznos), pitanje: ['Unos gotovine', `Unijeti ${km(iznos)} KM gotovine u kasu?`, 'Unesi'] })) V.querySelector('[data-kd="iznos"]').value = '';
+      if (await nalog(b, { opis: `Unos gotovine ${km(iznos)} KM`, vrsta: 'unosNovca', podaci: { iznos }, pitanje: ['Unos gotovine', `Unijeti ${km(iznos)} KM gotovine u kasu?`, 'Unesi'] })) V.querySelector('[data-kd="iznos"]').value = '';
     } else if (a === 'duplikat') {
       const n = v('dup').replace(/\D/g, '');
       if (!n) { await obavijest('Broj računa', 'Upišite broj fiskalnog računa.'); return; }
-      await nalog(b, { opis: `Duplikat fiskalnog računa ${n}`, komanda: KOMANDE.duplikat, xml: (bz) => zahtjevXml(bz, 3, { BrojRacuna: n }) });
+      const rek = kasa.nacin() === 'access' && V.querySelector('[data-kd="dup-rek"]').checked;
+      await nalog(b, { opis: `Duplikat ${rek ? 'reklamiranog' : 'fiskalnog'} računa ${n}`, vrsta: 'duplikat', podaci: { broj: n, reklamirani: rek } });
     }
   }
 

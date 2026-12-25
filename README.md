@@ -60,7 +60,7 @@ Na dan prelaska, na računaru gdje je baza (treba Microsoft Access ili Access Da
 powershell -ExecutionPolicy Bypass -File scripts\access-izvoz.ps1 -Baza "C:\put\do\financijsko farma bukovica.mdb" -Izlaz "$env:USERPROFILE\Desktop\troskovi.json"
 ```
 
-Zatim u adminu, dio **Rezervna kopija troškova**, dugme **Vrati iz kopije** i odabrati tu datoteku. Prije upisa admin pokaže broj redova i zbirove, isti kao u podnožju forme u Accessu. Datoteka sadrži podatke kupaca: ne stavljati je u repo i obrisati je nakon uvoza. Prelazak je urađen 19.12.2026 (4.737 redova, do 18.12.26); od tada se troškovi upisuju samo u CRM.
+Zatim u adminu, dio **Rezervna kopija CRM-a**, dugme **Vrati iz kopije** i odabrati tu datoteku. Prije upisa admin pokaže broj redova i zbirove, isti kao u podnožju forme u Accessu. Datoteka sadrži podatke kupaca: ne stavljati je u repo i obrisati je nakon uvoza. Prelazak je urađen 19.12.2026 (4.737 redova, do 18.12.26); od tada se troškovi upisuju samo u CRM.
 
 **Fakture** su u drugoj bazi (`Fakture.mdb`). `scripts/fakture-izvoz.ps1` je pročita, a `scripts/fakture-uvoz.js` pretvori u oblik za CRM i ispiše broj i zbir po godinama:
 
@@ -71,13 +71,13 @@ node scripts/fakture-uvoz.js C:\privremeno\fakture-access.json C:\privremeno\fak
 
 Upisuje ih `uveziFakture` iz `admin/js/podaci.js` (nema dugmeta, radi se jednom). Id-evi su iz Accessa, pa ponovljen uvoz doda samo nove fakture i ne pravi duplikate. Datoteke sadrže podatke kupaca: ne idu u repozitorij i brišu se poslije uvoza.
 
-### Rezervna kopija troškova
+### Rezervna kopija CRM-a
 
 Firebase na besplatnom planu ne pravi automatske kopije, zato (`admin/js/kopija.js`):
 
-- **Preuzmi kopiju** (admin, ili podsjetnik na vrhu CRM-a kad je zadnja kopija starija od 7 dana) preuzme `troskovi-kopija-<datum>-<vrijeme>.json`: svi redovi sa svim poljima, broj redova i zbirovi. Vrijeme zadnje kopije je u `troskovi/_meta`, pa podsjetnik važi za sve uređaje.
-- **Preuzmi za Excel**: ista tabela kao u CRM-u (CSV, tačka-zarez, decimalni zarez, UTF-8), s redom Ukupno; otvara se i bez stranice.
-- **Vrati iz kopije**: datoteka se prvo provjeri (svaki red, isti broj redova i zbirovi kao kad je napravljena, inače se odbije), pa potvrda s onim što je sada u CRM-u, pa se preuzme `troskovi-prije-vracanja-….json`, i tek onda se sve upiše odjednom (batch: ili sve, ili ništa). Prima i izvoz iz Accessa.
+- **Preuzmi kopiju** (admin, ili podsjetnik na vrhu CRM-a kad je zadnja kopija starija od 7 dana ili je napravljena prije faktura) spremi `crm-kopija-<datum>-<vrijeme>.json`: sve finansije, fakture, kupci, artikli i postavke faktura, s brojem i zbirom. U Chromeu i Edgeu na računaru ide u izabrani folder, inače u Preuzimanja. Vrijeme zadnje kopije je u `troskovi/_meta`, pa podsjetnik važi za sve uređaje.
+- **Finansije za Excel**: ista tabela kao u CRM-u (CSV, tačka-zarez, decimalni zarez, UTF-8), s redom Ukupno; otvara se i bez stranice.
+- **Vrati iz kopije**: datoteka se prvo provjeri (svaki red i faktura, isti broj i zbirovi kao kad je napravljena, inače se odbije), pa potvrda, pa se spremi `crm-prije-vracanja-….json`, i tek onda upis. Finansije se zamijene u cijelosti. Kod faktura se upiše samo ono što nedostaje ili je drugačije: novije fakture ostaju, a faktura koja je poslije kopije fiskalizovana se nikad ne vraća na staro, da se ne bi fiskalizovala dvaput. Stare kopije (samo finansije) i izvoz iz Accessa i dalje rade.
 
 Kopije čuvati i van računara (USB, e-mail). Za automatske dnevne kopije u samom Firebaseu treba plan Blaze (Firestore, Disaster recovery).
 

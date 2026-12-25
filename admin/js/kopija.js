@@ -1,11 +1,13 @@
 /*
- * Rezervna kopija troškova.
+ * Rezervna kopija CRM-a: finansije i fakture (s kupcima, artiklima i postavkama faktura).
  *
- * Firebase na besplatnom planu nema automatskih kopija, pa vlasnik preuzima datoteku sa svim troškovima
- * (admin, ili podsjetnik u CRM-u poslije 7 dana). Iz te datoteke CRM se vraća tačno kakav je bio:
- * isti redovi s istim oznakama. Verzija za Excel je ista tabela kao u CRM-u, da se podaci mogu otvoriti i bez stranice.
+ * Firebase na besplatnom planu nema automatskih kopija, pa vlasnik preuzima jednu datoteku sa svim podacima
+ * (admin, ili podsjetnik u CRM-u poslije 7 dana). Finansije se iz nje vraćaju tačno kakve su bile, isti redovi
+ * s istim oznakama. Fakture se vraćaju oprezno (vidi zaVracanje): novije se ne brišu, a fiskalizovana se nikad
+ * ne vraća na stanje prije fiskalnog računa. Datoteke napravljene prije faktura (verzija 1) i dalje vrijede.
+ * Verzija za Excel je ista tabela kao u CRM-u, da se podaci mogu otvoriti i bez stranice.
  */
-import { POLJA } from './podaci.js';
+import { POLJA, mjesecOd } from './podaci.js';
 import { KOLONE } from './kolone.js';
 import { prikaziDatum, km, cijeli } from './format.js';
 
@@ -64,17 +66,23 @@ function preuzmi(ime, sadrzaj, tip) {
 // Datum i vrijeme do sekunde u imenu, da nova kopija nikad ne prepiše stariju.
 const oznaka = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
 
-// Jedan trošak po liniji, pa se datoteka može i pročitati.
-export function sadrzajKopije(redovi, sada = new Date()) {
-  const sve = redovi.map(cistRed).sort(poRedu);
-  const glava = JSON.stringify({ vrsta: VRSTA, verzija: 1, napravljeno: sada.toISOString(), redova: sve.length, zbir: zbirovi(sve) }, null, 2);
-  return `${glava.slice(0, -2)},\n  "redovi": [\n${sve.map((r) => `    ${JSON.stringify(r)}`).join(',\n')}\n  ]\n}\n`;
+// Sve što ide u kopiju, pročitano iz baze.
+export async function ucitajZaKopiju(p) {
+  const [redovi, f] = await Promise.all([p.ucitajTroskove(), p.ucitajFakture()]);
+  return { redovi, fakture: f.fakture, kupci: f.kupci, artikli: f.artikli, postavkeFaktura: f.postavke };
 }
+export const zbirFaktura = (fakture) => zaokruzi(fakture.reduce((a, f) => a + (f.iznos || 0), 0));
+// 1 faktura, 2 fakture, 5 faktura, 21 faktura
+export const opisFaktura = (fakture) => { const n = fakture.length; return `${cijeli(n)} ${n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'fakture' : 'faktura'}, zbir ${km(zbirFaktura(fakture))} KM`; };
 
-export function preuzmiKopiju(redovi, ime = 'finansije-kopija') {
-  const sada = new Date();
-  preuzmi(`${ime}-${oznaka(sada)}.json`, sadrzajKopije(redovi, sada), 'application/json');
-  return sada;
+// Jedan trošak i jedna faktura po liniji, pa se datoteka može i pročitati.
+export function sadrzajKopije({ redovi, fakture = [], kupci = {}, artikli = {}, postavkeFaktura = {} }, sada = new Date()) {
+  const sve = redovi.map(cistRed).sort(poRedu);
+  const glava = JSON.stringify({ vrsta: VRSTA, verzija: 2, napravljeno: sada.toISOString(), redova: sve.length, zbir: zbirovi(sve), faktura: fakture.length, zbirFaktura: zbirFaktura(fakture), postavkeFaktura }, null, 2);
+  const niz = (l) => (l.length ? `[\n${l.map((x) => `    ${JSON.stringify(x)}`).join(',\n')}\n  ]` : '[]');
+  const sifre = (o) => niz(Object.entries(o).map(([id, x]) => ({ id, ...x })));
+  const faktureRed = [...fakture].sort((a, b) => (a.godina - b.godina) || (a.broj - b.broj) || String(a.id).localeCompare(String(b.id)));
+  return `${glava.slice(0, -2)},\n  "redovi": ${niz(sve)},\n  "fakture": ${niz(faktureRed)},\n  "kupci": ${sifre(kupci)},\n  "artikli": ${sifre(artikli)}\n}\n`;
 }
 
 /*
@@ -137,10 +145,10 @@ export async function folderZaKopiju({ pitaj = true } = {}) {
 }
 
 // Spremi kopiju u folder ili, ako folder nije dostupan, u Preuzimanja.
-export async function spremiKopiju(redovi, folder, ime = 'finansije-kopija') {
+export async function spremiKopiju(sve, folder, ime = 'crm-kopija') {
   const sada = new Date();
   const datoteka = `${ime}-${oznaka(sada)}.json`;
-  const sadrzaj = sadrzajKopije(redovi, sada);
+  const sadrzaj = sadrzajKopije(sve, sada);
   if (folder) {
     try {
       const f = await folder.getFileHandle(datoteka, { create: true });
@@ -193,14 +201,55 @@ function provjeriRed(r, i) {
   return o;
 }
 
+const ostecena = (sta) => { throw new Error(`${sta} u datoteci nije ispravna, datoteka je oštećena.`); };
+const objekat = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
+
+function provjeriFakture(d) {
+  const losa = d.fakture.find((f) => !objekat(f) || !ID.test(f.id || '') || !DATUM.test(f.datum || '') || !Number.isFinite(f.iznos) || !Number.isInteger(Number(f.godina)) || !Array.isArray(f.stavke) || !f.stavke.every(objekat));
+  if (losa) ostecena(`Faktura ${losa?.broj ?? '?'}/${losa?.godina ?? '?'}`);
+  if (new Set(d.fakture.map((f) => f.id)).size !== d.fakture.length) throw new Error('Ista faktura je dvaput u datoteci, datoteka je oštećena.');
+  if (d.fakture.length !== d.faktura || Math.abs(zbirFaktura(d.fakture) - d.zbirFaktura) > 0.005) throw new Error('Broj ili zbir faktura nije isti kao kad je kopija napravljena: datoteka je mijenjana ili oštećena.');
+  const sifre = (niz) => {
+    if (!Array.isArray(niz) || !niz.every((x) => objekat(x) && ID.test(x.id || ''))) ostecena('Lista kupaca ili artikala');
+    return Object.fromEntries(niz.map(({ id, ...x }) => [id, x]));
+  };
+  return { fakture: d.fakture, kupci: sifre(d.kupci), artikli: sifre(d.artikli), postavkeFaktura: objekat(d.postavkeFaktura) ? d.postavkeFaktura : {} };
+}
+
+// Isti sadržaj bez obzira na redoslijed polja (Firestore ga ne čuva).
+const slozeno = (v) => (Array.isArray(v) ? v.map(slozeno) : objekat(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, slozeno(v[k])])) : v);
+const isto = (a, b) => JSON.stringify(slozeno(a)) === JSON.stringify(slozeno(b));
+
+/*
+ * Šta se iz kopije upisuje u fakture: samo ono što u CRM-u nedostaje ili je drugačije. Novije fakture ostaju, a faktura
+ * koja je poslije kopije dobila fiskalni ili reklamirani račun (ili čeka kasu) ostaje kakva je: vraćanje bi je otključalo,
+ * pa bi se ista mogla fiskalizovati dvaput.
+ */
+export function zaVracanje(k, trenutno) {
+  const sada = new Map(trenutno.fakture.map((f) => [f.id, f]));
+  const fakture = [];
+  const obrisi = [];
+  let zadrzane = 0;
+  for (const f of k.fakture) {
+    const t = sada.get(f.id);
+    if (t && isto(t, f)) continue;
+    if (t && ((t.fiskalni && !f.fiskalni) || (t.reklamirani && !f.reklamirani) || (t.nalog && !f.nalog && !f.fiskalni))) { zadrzane += 1; continue; }
+    if (t && mjesecOd(t.datum) !== mjesecOd(f.datum)) obrisi.push({ id: t.id, mjesec: mjesecOd(t.datum) });
+    fakture.push(f);
+  }
+  const razlicite = (iz, tr) => Object.fromEntries(Object.entries(iz).filter(([id, x]) => !isto(tr[id], x)));
+  const ids = new Set(k.fakture.map((f) => f.id));
+  return { fakture, obrisi, zadrzane, novije: trenutno.fakture.filter((f) => !ids.has(f.id)).length, kupci: razlicite(k.kupci, trenutno.kupci), artikli: razlicite(k.artikli, trenutno.artikli), postavke: k.postavkeFaktura };
+}
+
 /*
  * Čita rezervnu kopiju (ili izvoz iz Accessa, scripts/access-izvoz.ps1) i provjerava je prije vraćanja:
  * svaki red, da nema dvaput istog, i da su broj redova i zbirovi isti kao kad je kopija napravljena.
  */
 export function procitajKopiju(tekst) {
   let d;
-  try { d = JSON.parse(tekst); } catch { throw new Error('Ovo nije rezervna kopija finansija.'); }
-  if (!d || !Array.isArray(d.redovi) || !d.redovi.length) throw new Error('U ovoj datoteci nema stavki.');
+  try { d = JSON.parse(tekst); } catch { throw new Error('Ovo nije rezervna kopija CRM-a.'); }
+  if (!d || !Array.isArray(d.redovi) || !(d.redovi.length || (Array.isArray(d.fakture) && d.fakture.length))) throw new Error('U ovoj datoteci nema stavki.');
 
   if (d.vrsta === VRSTA) {
     const redovi = d.redovi.map(provjeriRed);
@@ -209,12 +258,12 @@ export function procitajKopiju(tekst) {
     if (redovi.length !== d.redova || Math.abs(z.iznos - d.zbir?.iznos) > 0.005 || Math.abs(z.placeno - d.zbir?.placeno) > 0.005) {
       throw new Error('Broj redova ili zbirovi nisu isti kao kad je kopija napravljena: datoteka je mijenjana ili oštećena.');
     }
-    return { izvor: 'kopija', napravljeno: d.napravljeno, redovi };
+    return { izvor: 'kopija', napravljeno: d.napravljeno, redovi, ...(Array.isArray(d.fakture) ? provjeriFakture(d) : { fakture: null }) };
   }
 
   if ('izvezeno' in d) {
     const redovi = d.redovi.map((r, i) => provjeriRed({ ...r, id: `r${r.rb ?? i + 1}`, rb: r.rb ?? i + 1 }, i));
-    return { izvor: 'access', napravljeno: d.izvezeno, redovi };
+    return { izvor: 'access', napravljeno: d.izvezeno, redovi, fakture: null };
   }
-  throw new Error('Ovo nije rezervna kopija finansija ni izvoz iz Accessa.');
+  throw new Error('Ovo nije rezervna kopija CRM-a ni izvoz iz Accessa.');
 }

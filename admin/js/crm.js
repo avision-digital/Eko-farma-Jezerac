@@ -5,7 +5,7 @@ import { napraviPregled } from './pregled.js';
 import { napraviFakture } from './fakture.js';
 import { prijavaGreska } from './prijava.js';
 import { napraviStatus, napraviPotvrdu } from './ui.js';
-import { danaOd, dana, PODSJETI_DANA, folderZaKopiju, spremiKopiju, porukaKopije } from './kopija.js';
+import { danaOd, dana, PODSJETI_DANA, folderZaKopiju, spremiKopiju, ucitajZaKopiju, porukaKopije } from './kopija.js';
 import { napraviKalkulator } from './kalkulator.js';
 
 const $ = (s) => document.querySelector(s);
@@ -86,18 +86,19 @@ async function otvoriTab(ime) {
 }
 document.querySelectorAll('[data-tab]').forEach((t) => t.addEventListener('click', () => otvoriTab(t.dataset.tab)));
 
-/* Podsjetnik za rezervnu kopiju: kad zadnja kopija (s bilo kojeg uređaja) ima 7 ili više dana. */
+/* Podsjetnik za rezervnu kopiju (finansije i fakture): kad zadnja kopija (s bilo kojeg uređaja) ima 7 ili više dana. */
 async function podsjetnik() {
   const el = $('[data-podsjetnik]');
   let m;
   try { m = await p.ucitajMeta(); } catch { return; }
   const n = m.zadnjaKopija ? danaOd(m.zadnjaKopija) : null;
-  const treba = tabela.redovi().length > 0 && (n === null || n >= PODSJETI_DANA);
+  const bezFaktura = n !== null && m.faktura === undefined; // kopija napravljena prije nego što je obuhvatala fakture
+  const treba = tabela.redovi().length > 0 && (n === null || n >= PODSJETI_DANA || bezFaktura);
   el.hidden = !treba;
   if (treba) {
     $('[data-podsjetnik-tekst]').textContent = n === null
-      ? 'Rezervna kopija finansija još nije preuzeta.'
-      : `Zadnja rezervna kopija finansija je od prije ${dana(n)}.`;
+      ? 'Rezervna kopija još nije preuzeta.'
+      : bezFaktura ? 'U zadnjoj rezervnoj kopiji nema faktura. Preuzmite novu.' : `Zadnja rezervna kopija je od prije ${dana(n)}.`;
   }
 }
 $('[data-podsjetnik-preuzmi]').addEventListener('click', async (e) => {
@@ -108,9 +109,9 @@ $('[data-podsjetnik-preuzmi]').addEventListener('click', async (e) => {
   if (cilj.otkazano) { btn.disabled = false; status('Kopija nije spremljena: folder nije izabran', true); return; }
   status('Pravim kopiju…');
   try {
-    const redovi = await p.ucitajTroskove();
-    const k = await spremiKopiju(redovi, cilj.folder);
-    await p.spremiMeta({ zadnjaKopija: k.sada.toISOString(), redova: redovi.length });
+    const sve = await ucitajZaKopiju(p);
+    const k = await spremiKopiju(sve, cilj.folder);
+    await p.spremiMeta({ zadnjaKopija: k.sada.toISOString(), redova: sve.redovi.length, faktura: sve.fakture.length });
     status(porukaKopije(k));
     $('[data-podsjetnik]').hidden = true;
   } catch (err) {

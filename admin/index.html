@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Admin | Eko farma "Jezerac"</title>
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png?v=3">
-  <link rel="stylesheet" href="/admin/admin.css?v=14">
+  <link rel="stylesheet" href="/admin/admin.css?v=15">
 </head>
 <body>
   <main class="login" data-login hidden>
@@ -131,16 +131,16 @@
       </section>
 
       <section class="card" aria-labelledby="h-kopija">
-        <h2 id="h-kopija">Rezervna kopija finansija</h2>
-        <p class="sub">Sve finansije iz CRM-a u jednoj datoteci. Preuzmite je bar jednom sedmično i sačuvajte i van ovog računara (USB, e-mail sebi). Iz nje se CRM vraća tačno kakav je bio.</p>
+        <h2 id="h-kopija">Rezervna kopija CRM-a</h2>
+        <p class="sub">Sve finansije i fakture (s kupcima i artiklima) u jednoj datoteci. Preuzmite je bar jednom sedmično i sačuvajte i van ovog računara (npr. na USB). U njoj su podaci kupaca, pa je ne šaljite drugima.</p>
         <div class="btn-row">
           <button class="btn" type="button" data-kopija>Preuzmi kopiju</button>
-          <button class="btn btn-ghost" type="button" data-kopija-excel>Preuzmi za Excel</button>
+          <button class="btn btn-ghost" type="button" data-kopija-excel>Finansije za Excel</button>
         </div>
         <p class="sub" data-kopija-info></p>
         <p class="sub kopija-folder"><span data-kopija-folder-tekst></span> <button type="button" class="tekst-btn" data-kopija-folder hidden>Izaberi folder</button></p>
         <h3>Vraćanje iz kopije</h3>
-        <p class="sub">Samo ako su podaci u Finansijama izgubljeni ili greškom obrisani. Sve u CRM-u se zamijeni sadržajem datoteke, a prije toga se sama spremi kopija trenutnog stanja. Prima i izvoz iz Accessa (<code>scripts/access-izvoz.ps1</code>).</p>
+        <p class="sub">Samo ako su podaci u CRM-u izgubljeni ili greškom obrisani. Finansije se zamijene sadržajem datoteke. Fakture koje nedostaju ili su mijenjane se vrate, a novije i fiskalizovane ostaju. Prije toga se sama spremi kopija trenutnog stanja. Prima i izvoz iz Accessa (<code>scripts/access-izvoz.ps1</code>).</p>
         <label class="btn btn-ghost file-btn">Vrati iz kopije<input type="file" accept="application/json,.json" data-vrati hidden></label>
         <p class="sub" data-vrati-info></p>
       </section>
@@ -173,6 +173,6 @@
   </dialog>
 
   <script src="/js/config.js"></script>
-  <script type="module" src="/admin/js/admin.js?v=9"></script>
+  <script type="module" src="/admin/js/admin.js?v=10"></script>
 </body>
 </html>

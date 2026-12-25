@@ -155,7 +155,7 @@ export function napraviPregled(el, dohvatiRedove) {
         <div class="chips" role="group" aria-label="Period">
           ${PERIODI_REDOM().map((x) => `<button class="chip" type="button" data-period="${x.k}" aria-pressed="false">${x.naziv}</button>`).join('')}
           <span class="chips-crta" aria-hidden="true"></span>
-          <button type="button" class="af-dodaj" data-af-dodaj aria-haspopup="dialog">+ Dodaj filter</button>
+          <button type="button" class="af-dodaj" data-af-dodaj aria-haspopup="dialog"><span class="plus" aria-hidden="true"></span>Dodaj filter</button>
         </div>
       </div>
       <div class="af" role="group" aria-label="Filteri za analitiku" data-af hidden></div>

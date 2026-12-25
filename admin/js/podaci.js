@@ -108,11 +108,12 @@ async function firebasePozadina() {
     },
     // Uvoz iz Accessa (scripts/fakture-uvoz.js): sve u jednom upisu, pa uđe ili sve ili ništa.
     // Id-evi su iz Accessa: ponovljen uvoz ne pravi duplikate, a fakture napravljene u CRM-u se ne diraju.
-    async uveziFakture({ fakture, kupci = {}, artikli = {}, postavke = {} }) {
+    async uveziFakture({ fakture, kupci = {}, artikli = {}, postavke = {}, obrisi = [] }) {
       const mjeseci = {};
       for (const { id, ...f } of fakture) (mjeseci[mjesecOd(f.datum)] ||= {})[id] = f;
       const batch = fs.writeBatch(db);
       const upisi = (dok, polje, mapa) => { const k = Object.keys(mapa); if (k.length) batch.set(fak(dok), { [polje]: mapa }, { mergeFields: k.map((id) => `${polje}.${id}`) }); };
+      for (const { id, mjesec } of obrisi) batch.update(fak(mjesec), { [`racuni.${id}`]: fs.deleteField() }); // faktura kojoj se promijenio mjesec
       for (const [m, racuni] of Object.entries(mjeseci)) upisi(m, 'racuni', racuni);
       upisi('_kupci', 'kupci', kupci);
       upisi('_artikli', 'artikli', artikli);
