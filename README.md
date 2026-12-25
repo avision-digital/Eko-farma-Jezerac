@@ -46,6 +46,7 @@ Dugme **Admin** u podnožju svih stranica vodi na `/admin/` (isto: `ekofarmajeze
 - kolona **Vrsta** je polje `pr` iz Accessa: pb i pbd se prikazuju kao Prihod, rb i rbd kao Rashod; stare oznake ostaju u bazi, a kad se vrsta promijeni u CRM-u, upiše se pb ili rb
 - ispod naslova svake kolone je padajući filter: datum (brzi izbor perioda, od-do upisom ili klikom u kalendaru), tekst (kvačice na vrijednostima ili pretraga, radi i `*` i `?` kao u Accessu), brojevi (veće od 0, jednako 0, manje od 0, od-do)
 - zbirovi prikazanih stavki su u karticama u jednom redu ispod tabele (na mobitelu se traka skrola vodoravno); uz uključen filter tu su i **Analitika za ovo** i **Poništi filtere**
+- na listi faktura je zbir (broj faktura, broj fiskalizovanih i iznos za prikazani izbor) stalno na dnu ekrana, a fakture se skrolaju iznad njega
 - na mobitelu: gore logo, Admin i Odjava, red ispod tabovi Finansije, Fakture, Pregled i Kopija
 - kretanje kao u tabeli: Tab/Enter sljedeće polje, strelice gore-dole, Esc vraća vrijednost polja; brisanje reda: klik na sivu kolonu lijevo (ili desni klik na red) pa **Obriši red**
 - svaka izmjena se odmah sprema

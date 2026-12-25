@@ -53,9 +53,13 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
       </div>
       <div data-v></div>
     </div>
+    <div class="zbirovi fak-dno" data-dno role="group" aria-label="Zbir prikazanih faktura" hidden><div class="skrol-okvir zb-okvir"><div class="zb-traka"></div></div></div>
     <dialog class="dialog fak-dialog" data-fd></dialog>`;
   pratiSkrol(el.querySelector('.fak-nav-okvir'), el.querySelector('.fak-nav'));
   const V = el.querySelector('[data-v]');
+  const dno = el.querySelector('[data-dno]');
+  const dnoTraka = dno.querySelector('.zb-traka');
+  const dnoSjene = pratiSkrol(dno.firstElementChild, dnoTraka);
   const dlg = el.querySelector('[data-fd]');
   el.querySelectorAll('[data-pogled]').forEach((b) => b.addEventListener('click', () => idi(b.dataset.pogled)));
 
@@ -91,6 +95,7 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
     combo.zatvori();
     const aktivan = S.pogled === 'faktura' ? 'lista' : S.pogled;
     el.querySelectorAll('[data-pogled]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pogled === aktivan)));
+    dno.hidden = S.pogled !== 'lista'; // zbir na dnu ekrana ide samo uz listu faktura
     ({ lista: crtajListu, faktura: crtajFakturu, kupci: crtajKupce, artikli: crtajArtikle, kasa: crtajKasu, postavke: crtajPostavke })[S.pogled]();
     ukrasiIzbore(el);
   }
@@ -153,6 +158,12 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
     const zbir = r2(lista.reduce((a, f) => a + (f.reklamirani ? 0 : f.iznos || 0), 0));
     const rek = lista.some((f) => f.reklamirani);
     V.querySelector('[data-sazetak]').textContent = `${cijeli(lista.length)} ${rijecFaktura(lista.length)}, ukupno ${km(zbir)} KM${rek ? ' (bez reklamiranih)' : ''}`;
+    dnoTraka.innerHTML = [
+      ['Faktura', cijeli(lista.length)],
+      ['Fiskalizovanih', cijeli(lista.filter((f) => f.fiskalni).length)],
+      [`Ukupno${rek ? '<span class="zb-duze"> bez reklamiranih</span>' : ''}`, `${km(zbir)} KM`],
+    ].map(([n, v]) => `<div class="zb"><small>${n}</small><b>${v}</b></div>`).join('');
+    dnoSjene();
     const box = V.querySelector('[data-lista]');
     if (!lista.length) {
       box.innerHTML = `<p class="prazno">${S.fakture.length ? 'Nema faktura za ovaj izbor.' : 'Još nema faktura. Napravite prvu dugmetom Nova faktura.'}</p>`;
@@ -162,8 +173,7 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
       <table class="table fak-tabela">
         <thead><tr><th>Broj</th><th class="fak-k-dat">Datum</th><th>Kupac</th><th class="fak-k-pl">Plaćanje</th><th>Fiskalni</th><th class="num">Iznos</th></tr></thead>
         <tbody>${lista.map((f) => `<tr tabindex="0" data-id="${h(f.id)}"${f.reklamirani ? ' class="is-rek"' : ''}><td><b>${h(oznaka(f))}</b><small class="fak-mob-dat">${prikaziDatum(f.datum)}</small></td><td class="fak-k-dat">${prikaziDatum(f.datum)}</td><td class="fak-k-kupac">${h(f.kupac?.naziv) || '<span class="sivo">bez kupca</span>'}</td><td class="fak-k-pl">${h(f.placanje)}</td><td>${stanjeFakture(f)}</td><td class="num">${km(f.iznos)}</td></tr>`).join('')}</tbody>
-      </table>
-      <p class="fak-zbir"><span>Ukupno${rek ? ' bez reklamiranih' : ''}</span><b>${km(zbir)}</b></p>`;
+      </table>`;
     box.querySelectorAll('tr[data-id]').forEach((tr) => {
       const otvoriRed = () => otvoriFakturu(S.fakture.find((f) => f.id === tr.dataset.id));
       tr.addEventListener('click', otvoriRed);

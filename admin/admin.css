@@ -509,7 +509,7 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-size
 .kalk-kanta { align-self: flex-end; margin: 4px; }
 
 @media print {
-  .bar, .print-btn, .chips, .period-od-do, .af-dodaj, .af-x, .af-ponisti, .af-btn::after, .kalk, .kalk-fab, .meni, .kal-pop, .vrati-obavijest { display: none !important; }
+  .bar, .print-btn, .chips, .fak-dno, .period-od-do, .af-dodaj, .af-x, .af-ponisti, .af-btn::after, .kalk, .kalk-fab, .meni, .kal-pop, .vrati-obavijest { display: none !important; }
   .af-chip { border-color: var(--line) !important; }
   body { background: #fff; }
   .pregled { padding: 0; }
@@ -582,7 +582,11 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-size
 .fak-tabela tbody tr:hover, .fak-tabela tbody tr:focus-visible { background: var(--mint); outline: 0; }
 .fak-tabela td { padding: 9px 8px; }
 .sivo { color: var(--grey); }
-.fak-zbir { display: flex; justify-content: space-between; gap: 12px; padding: 10px 8px 6px; border-top: 2px solid var(--line); color: var(--forest); font-weight: 700; font-variant-numeric: tabular-nums; }
+/* Zbir uz listu faktura stoji na dnu ekrana i kad je lista kratka; fakture se skrolaju iznad njega. */
+#fakture:has(> .fak-dno:not([hidden])) { display: flex; flex-direction: column; min-height: calc(100vh - var(--bar-h, 56px)); min-height: calc(100dvh - var(--bar-h, 56px)); }
+#fakture:has(> .fak-dno:not([hidden])) > .fak { width: 100%; padding-bottom: 18px; }
+.fak-dno { position: sticky; bottom: 0; z-index: 5; margin-top: auto; padding-right: max(84px, (100% - 1200px) / 2); padding-left: max(20px, (100% - 1200px) / 2); box-shadow: 0 -6px 18px rgb(28 71 39 / .1); }
+.fak-lista tr[data-id] { scroll-margin: 70px 0 84px; } /* red odabran tastaturom ne ostane iza zbira ni iza zaglavlja */
 .fak-oznaka { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--beige); color: var(--grey); font-size: .8rem; font-weight: 700; white-space: nowrap; }
 .fak-oznaka.is-fis { background: var(--mint); color: var(--forest); }
 .fak-oznaka.is-rek { background: #f8dccb; color: var(--error); }
@@ -702,6 +706,10 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-size
 }
 @media (max-width: 760px) {
   .fak { padding: 14px 12px 96px; }
+  .fak-dno { padding: 0 76px 0 12px; }
+  .fak-dno .zb { padding: 0 8px; }
+  .fak-dno .zb-duze { display: none; } /* piše u naslovu liste */
+  .fak-lista tr[data-id] { scroll-margin-top: 120px; }
   .fak-head h1 { font-size: 1.6rem; }
   .fak-osnovno { grid-template-columns: 1fr 1fr; }
   .fak-kupac-polja { grid-template-columns: 1fr 1fr; }
