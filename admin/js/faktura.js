@@ -13,6 +13,8 @@ export function obracun(s) {
 }
 export const ukupno = (stavke) => r2((stavke || []).reduce((a, s) => a + obracun(s).ukupno, 0));
 export const oznaka = (f) => `${f.broj ?? '?'}/${f.godina ?? ''}`;
+// Predračuni su iz Accessa (isti niz brojeva, cijena 0): samo se gledaju i štampaju, na kasu ne idu.
+export const jePredracun = (f) => f.vrsta === 'predracun';
 export const PLACANJE = ['Virman', 'Gotovina', 'Kartica', 'Ček'];
 
 export const ZADANE_POSTAVKE = {

@@ -62,6 +62,15 @@ powershell -ExecutionPolicy Bypass -File scripts\access-izvoz.ps1 -Baza "C:\put\
 
 Zatim u adminu, dio **Rezervna kopija troškova**, dugme **Vrati iz kopije** i odabrati tu datoteku. Prije upisa admin pokaže broj redova i zbirove, isti kao u podnožju forme u Accessu. Datoteka sadrži podatke kupaca: ne stavljati je u repo i obrisati je nakon uvoza. Prelazak je urađen 19.12.2026 (4.737 redova, do 18.12.26); od tada se troškovi upisuju samo u CRM.
 
+**Fakture** su u drugoj bazi (`Fakture.mdb`). `scripts/fakture-izvoz.ps1` je pročita, a `scripts/fakture-uvoz.js` pretvori u oblik za CRM i ispiše broj i zbir po godinama:
+
+```
+powershell -ExecutionPolicy Bypass -File scripts\fakture-izvoz.ps1 -Baza "C:\put\do\Fakture.mdb" -Izlaz "C:\privremeno\fakture-access.json"
+node scripts/fakture-uvoz.js C:\privremeno\fakture-access.json C:\privremeno\fakture-crm.json
+```
+
+Upisuje ih `uveziFakture` iz `admin/js/podaci.js` (nema dugmeta, radi se jednom). Id-evi su iz Accessa, pa ponovljen uvoz doda samo nove fakture i ne pravi duplikate. Datoteke sadrže podatke kupaca: ne idu u repozitorij i brišu se poslije uvoza.
+
 ### Rezervna kopija troškova
 
 Firebase na besplatnom planu ne pravi automatske kopije, zato (`admin/js/kopija.js`):
@@ -127,7 +136,7 @@ js/site.js         zaglavlje na skrolu, galerija, dijalozi, broj u korpi
 js/pickers.js      iskočni meniji za datum i sat, na bosanskom
 js/cards.js        HTML kartica školjki (koristi ga i shop.js i scripts/prerender.js)
 js/shop.js         korpa, forma i poruka za WhatsApp
-scripts/           build.js, prerender.js i access-izvoz.ps1 (ne objavljuju se, u dist/ idu samo javne datoteke)
+scripts/           build.js, prerender.js, access-izvoz.ps1, fakture-izvoz.ps1 i fakture-uvoz.js (ne objavljuju se, u dist/ idu samo javne datoteke)
 assets/fonts/      Quicksand i Nunito, latinica i slova č, ć, đ, š, ž
 assets/img/        logo, svijetli logo, logo studija, fotografije, ikone i slika za dijeljenje (og.jpg)
 ```

@@ -9,7 +9,7 @@ import { escapeHtml as h, km, prikaziDatum, unesiDatum, danasIso, unesiBroj, cij
 import { KalendarPolje } from './kalendar.js';
 import { pratiSkrol } from './ui.js';
 import { noviId, mjesecOd } from './podaci.js';
-import { r2, obracun, ukupno, oznaka, PLACANJE, ZADANE_POSTAVKE, prazanKupac, praznaStavka, praznaStavkaJe, novaFaktura } from './faktura.js';
+import { r2, obracun, ukupno, oznaka, PLACANJE, ZADANE_POSTAVKE, prazanKupac, praznaStavka, praznaStavkaJe, novaFaktura, jePredracun } from './faktura.js';
 import { stampaj } from './faktura-stampa.js';
 import {
   GreskaKase, NepoznatIshod, KOMANDE, ZADANA_ADRESA, napraviKasu, racunXml, zahtjevXml, unosNovcaXml,
@@ -33,7 +33,7 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
   const S = {
     ucitano: false, fakture: [], kupci: {}, artikli: {}, postavke: {},
     pogled: 'lista', q: '', godina: String(new Date().getFullYear()), samo: 'sve', kq: '', aq: '',
-    f: null, fNova: false, fMjesec: null, timer: 0, spremanje: Promise.resolve(),
+    f: null, fNova: false, fDirana: false, fMjesec: null, timer: 0, spremanje: Promise.resolve(),
   };
   const P = () => ({ ...ZADANE_POSTAVKE, ...S.postavke });
   const kasaLokalno = () => citajLokalno(KASA_KLJUC, {});
@@ -100,7 +100,7 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
     const q = mala(S.q);
     return S.fakture.filter((f) => {
       if (S.godina !== 'sve' && String(f.godina) !== S.godina) return false;
-      if (S.samo === 'bez' && (f.fiskalni || f.reklamirani)) return false;
+      if (S.samo === 'bez' && (f.fiskalni || f.reklamirani || jePredracun(f))) return false;
       if (S.samo === 'fis' && !f.fiskalni) return false;
       if (!q) return true;
       return [oznaka(f), f.kupac?.naziv, f.fiskalni?.broj, f.napomena, ...(f.stavke || []).map((s) => s.opis)].some((x) => mala(x).includes(q));
@@ -139,6 +139,7 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
     if (f.reklamirani) return `<span class="fak-oznaka is-rek">Reklamiran (${h(f.reklamirani.broj)})</span>`;
     if (f.fiskalni) return `<span class="fak-oznaka is-fis">${h(f.fiskalni.broj)}</span>`;
     if (f.nalog) return '<span class="fak-oznaka is-ceka">Čeka kasu</span>';
+    if (jePredracun(f)) return '<span class="fak-oznaka">Predračun</span>';
     return '<span class="fak-oznaka">Nije</span>';
   }
 
@@ -176,8 +177,9 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
   function novaFakturaOtvori(osnova) {
     const g = new Date().getFullYear();
     const f = novaFaktura(sljedeciBroj(g), g, P());
-    if (osnova) Object.assign(f, ocisti({ kupacId: osnova.kupacId, kupac: osnova.kupac, stavke: osnova.stavke, placanje: osnova.placanje, napomena: osnova.napomena }));
+    if (osnova) Object.assign(f, ocisti({ kupacId: osnova.kupacId, kupac: S.kupci[osnova.kupacId] || osnova.kupac, stavke: osnova.stavke, placanje: osnova.placanje, napomena: osnova.napomena }));
     S.f = f;
+    S.fDirana = !!osnova;
     S.fNova = !osnova; // kopija se sprema odmah, prazna nova tek kad se nešto upiše
     S.fMjesec = null;
     S.pogled = 'faktura';
@@ -189,6 +191,7 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
   function otvoriFakturu(f) {
     if (!f) return;
     S.f = ocisti(f);
+    S.fDirana = false; // samo pregledana faktura se ne sprema ponovo i ne mijenja spisak kupaca
     S.fNova = false;
     S.fMjesec = mjesecOd(f.datum);
     if (!S.f.stavke?.length) S.f.stavke = [praznaStavka()];
@@ -197,7 +200,7 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
     window.scrollTo(0, 0);
   }
 
-  const zakljucana = (f) => !!(f.fiskalni || f.reklamirani || f.nalog);
+  const zakljucana = (f) => !!(f.fiskalni || f.reklamirani || f.nalog || jePredracun(f));
 
   function crtajFakturu() {
     const f = S.f;
@@ -207,7 +210,7 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
         <div class="fak-head">
           <div class="fak-naslov">
             <button class="tekst-btn fak-nazad" type="button" data-nazad>← Sve fakture</button>
-            <h1>Faktura <span data-oznaka></span></h1>
+            <h1>${jePredracun(f) ? 'Predračun' : 'Faktura'} <span data-oznaka></span></h1>
           </div>
           <p class="fak-stanje" data-stanje></p>
         </div>
@@ -330,14 +333,14 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
     V.querySelector('[data-dat="datumIsp"]').value = prikaziDatum(f.datumIsp);
     const st = V.querySelector('[data-stanje]');
     st.className = 'fak-stanje';
-    if (f.reklamirani) { st.classList.add('is-rek'); st.textContent = `Fiskalni račun ${f.fiskalni?.broj ?? ''} je reklamiran (reklamirani račun br. ${f.reklamirani.broj})`; } else if (f.fiskalni) { st.classList.add('is-fis'); st.textContent = `Fiskalni račun br. ${f.fiskalni.broj}${f.fiskalni.datum ? `, ${f.fiskalni.datum}` : ''}${f.fiskalni.vrijeme ? ` u ${f.fiskalni.vrijeme}` : ''}`; } else if (f.nalog) { st.classList.add('is-ceka'); st.textContent = 'Račun je poslan na kasu, odgovor nije stigao'; } else st.textContent = 'Nije fiskalizovana';
+    if (f.reklamirani) { st.classList.add('is-rek'); st.textContent = `Fiskalni račun ${f.fiskalni?.broj ?? ''} je reklamiran (reklamirani račun br. ${f.reklamirani.broj})`; } else if (f.fiskalni) { st.classList.add('is-fis'); st.textContent = `Fiskalni račun br. ${f.fiskalni.broj}${f.fiskalni.datum ? `, ${f.fiskalni.datum}` : ''}${f.fiskalni.vrijeme ? ` u ${f.fiskalni.vrijeme}` : ''}`; } else if (f.nalog) { st.classList.add('is-ceka'); st.textContent = 'Račun je poslan na kasu, odgovor nije stigao'; } else st.textContent = jePredracun(f) ? 'Predračun, ne ide na kasu' : 'Nije fiskalizovana';
     V.querySelector('[data-uredi]').disabled = zakljucana(f);
     crtajAkcije();
   }
 
   function provjeriBroj() {
     const f = S.f;
-    const isti = f.broj && S.fakture.some((x) => x.id !== f.id && Number(x.godina) === Number(f.godina) && Number(x.broj) === Number(f.broj));
+    const isti = f.broj && S.fakture.some((x) => x.id !== f.id && !jePredracun(x) && !jePredracun(f) && Number(x.godina) === Number(f.godina) && Number(x.broj) === Number(f.broj));
     const g = V.querySelector('[data-broj-greska]');
     g.textContent = !f.broj ? 'Upišite broj fakture.' : isti ? `Faktura ${oznaka(f)} već postoji.` : '';
     V.querySelector('[data-broj]').classList.toggle('is-error', !!g.textContent);
@@ -353,7 +356,7 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
     el2.textContent = !k.naziv ? 'Upišite naziv ili izaberite kupca sa spiska. Za fizička lica kupac nije obavezan.'
       : !id ? 'Bez ID broja fiskalni račun ide bez kupca.'
         : !/^\d{13}$/.test(id) ? `ID broj ima ${id.length} znakova, a treba 13 cifara. Bez ispravnog ID broja fiskalni račun ide bez kupca.`
-          : S.f.kupacId ? 'Kupac sa spiska. Izmjene se spremaju i u spisak kupaca.' : 'Novi kupac: spremit će se u spisak kupaca.';
+          : saSpiska(S.f) ? 'Kupac sa spiska. Izmjene adrese i brojeva se spremaju i u spisak kupaca.' : 'Novi kupac: spremit će se u spisak kupaca.';
   }
 
   function ponudiKupce(inp) {
@@ -473,11 +476,11 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
     } else if (f.fiskalni && !f.reklamirani) {
       dugmad.push(['duplikat', 'Duplikat fiskalnog računa', 'btn btn-ghost']);
       dugmad.push(['reklamirani', 'Reklamirani račun', 'btn btn-ghost']);
-    } else if (!f.fiskalni) {
+    } else if (!f.fiskalni && !jePredracun(f)) {
       dugmad.push(['fiskalni', 'Fiskalni račun', 'btn']);
     }
     box.innerHTML = `
-      <button class="btn btn-orange" type="button" data-a="stampa">Štampaj fakturu</button>
+      <button class="btn btn-orange" type="button" data-a="stampa">Štampaj ${jePredracun(f) ? 'predračun' : 'fakturu'}</button>
       ${dugmad.map(([a, n, c]) => `<button class="${c}" type="button" data-a="${a}">${n}</button>`).join('')}
       <span class="fak-akcije-desno">
         <button class="btn btn-ghost" type="button" data-a="kopiraj">Kopiraj</button>
@@ -630,6 +633,7 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
 
   function promjena() {
     S.fNova = false;
+    S.fDirana = true;
     clearTimeout(S.timer);
     status('Spremam…');
     S.timer = setTimeout(() => { spremiOdmah(); }, 700);
@@ -641,6 +645,7 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
     S.timer = 0;
     const f = S.f;
     if (!f || S.fNova) return Promise.resolve(true);
+    S.fDirana = true;
     S.spremanje = S.spremanje.then(async () => {
       const zapis = ocisti({ ...f, stavke: f.stavke.filter((s) => !praznaStavkaJe(s)), iznos: ukupno(f.stavke), izmijenjeno: sada() });
       try {
@@ -666,8 +671,8 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
     kalendar.zatvori();
     const f = S.f;
     if (!f) return true;
-    S.zadnja = f;
-    if (S.fNova) { S.f = null; return true; }
+    S.zadnja = ocisti(f);
+    if (S.fNova || (!S.fDirana && !S.timer)) { S.f = null; return true; }
     const ok = await spremiOdmah();
     try { await spremiKupca(f); } catch (e) { console.error(e); }
     S.zadnja = ocisti(f);
@@ -675,16 +680,20 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
     return ok;
   }
 
+  // Drugo ime je drugi kupac: tako kopija fakture s upisanim novim kupcem ne preimenuje starog (to se radi u tabu Kupci).
+  const saSpiska = (f) => !!S.kupci[f.kupacId] && mala(S.kupci[f.kupacId].naziv) === mala(f.kupac?.naziv);
+
   async function spremiKupca(f) {
     const k = { ...prazanKupac(), ...f.kupac };
     for (const x of Object.keys(k)) k[x] = String(k[x] ?? '').trim();
     if (!k.naziv) return;
-    let id = f.kupacId && S.kupci[f.kupacId] ? f.kupacId : Object.keys(S.kupci).find((x) => mala(S.kupci[x].naziv) === mala(k.naziv));
+    let id = saSpiska(f) ? f.kupacId : Object.keys(S.kupci).find((x) => mala(S.kupci[x].naziv) === mala(k.naziv));
     const stari = id ? S.kupci[id] : null;
-    if (stari && KUPAC_POLJA.every(([x]) => String(stari[x] ?? '') === k[x])) return;
-    id ||= noviId();
-    await pozadina.spremiSifru('kupci', id, k);
-    S.kupci[id] = k;
+    if (!stari || KUPAC_POLJA.some(([x]) => String(stari[x] ?? '') !== k[x])) {
+      id ||= noviId();
+      await pozadina.spremiSifru('kupci', id, k);
+      S.kupci[id] = k;
+    }
     if (f.kupacId !== id) { f.kupacId = id; if (S.f === f) await spremiOdmah(); }
   }
 

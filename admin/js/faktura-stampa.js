@@ -1,6 +1,6 @@
 /* Štampa fakture na A4: zaglavlje iz Postavki, kupac, stavke, ukupno, potpisi i podnožje. */
 import { escapeHtml as h, km } from './format.js';
-import { obracun, ukupno, oznaka } from './faktura.js';
+import { obracun, ukupno, oznaka, jePredracun } from './faktura.js';
 
 const datum = (iso) => { if (!iso) return ''; const [y, m, d] = iso.split('-'); return `${d}.${m}.${y}.`; };
 const redovi = (t) => String(t || '').split('\n').map((x) => x.trim()).filter(Boolean);
@@ -32,7 +32,7 @@ export function htmlFakture(f, p) {
         ${k.pdvBroj ? `<span>PDV broj: ${h(k.pdvBroj)}</span>` : ''}
       </div>
       <div class="fs-podaci">
-        <h1>Faktura br. ${h(oznaka(f))}</h1>
+        <h1>${jePredracun(f) ? 'Predračun' : 'Faktura'} br. ${h(oznaka(f))}</h1>
         <dl>
           <dt>Datum fakture</dt><dd>${datum(f.datum)}</dd>
           ${f.datumIsp ? `<dt>Datum isporuke</dt><dd>${datum(f.datumIsp)}</dd>` : ''}

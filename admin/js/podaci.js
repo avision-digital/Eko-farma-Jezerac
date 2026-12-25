@@ -106,6 +106,19 @@ async function firebasePozadina() {
       if (stariMjesec && stariMjesec !== mjesec) batch.update(fak(stariMjesec), { [`racuni.${id}`]: fs.deleteField() });
       await batch.commit();
     },
+    // Uvoz iz Accessa (scripts/fakture-uvoz.js): sve u jednom upisu, pa uđe ili sve ili ništa.
+    // Id-evi su iz Accessa: ponovljen uvoz ne pravi duplikate, a fakture napravljene u CRM-u se ne diraju.
+    async uveziFakture({ fakture, kupci = {}, artikli = {}, postavke = {} }) {
+      const mjeseci = {};
+      for (const { id, ...f } of fakture) (mjeseci[mjesecOd(f.datum)] ||= {})[id] = f;
+      const batch = fs.writeBatch(db);
+      const upisi = (dok, polje, mapa) => { const k = Object.keys(mapa); if (k.length) batch.set(fak(dok), { [polje]: mapa }, { mergeFields: k.map((id) => `${polje}.${id}`) }); };
+      for (const [m, racuni] of Object.entries(mjeseci)) upisi(m, 'racuni', racuni);
+      upisi('_kupci', 'kupci', kupci);
+      upisi('_artikli', 'artikli', artikli);
+      if (Object.keys(postavke).length) batch.set(fak('_postavke'), postavke, { merge: true });
+      await batch.commit();
+    },
     obrisiFakturu: ({ id, mjesec }) => fs.updateDoc(fak(mjesec), { [`racuni.${id}`]: fs.deleteField() }),
     // vrsta: 'kupci' ili 'artikli'
     spremiSifru: (vrsta, id, podaci) => fs.setDoc(fak(`_${vrsta}`), { [vrsta]: { [id]: podaci } }, { mergeFields: [`${vrsta}.${id}`] }),
@@ -153,6 +166,12 @@ function probnaPozadina() {
       return { fakture: Object.entries(citaj('fakture', {})).map(([id, f]) => ({ ...f, id })), kupci: citaj('kupci', {}), artikli: citaj('artikli', {}), postavke: citaj('fpostavke', {}) };
     },
     async spremiFakturu(f) { const sve = citaj('fakture', {}); const { id, ...p } = f; sve[id] = p; pisi('fakture', sve); await pauza(); },
+    async uveziFakture({ fakture, kupci = {}, artikli = {}, postavke = {} }) {
+      pisi('fakture', { ...citaj('fakture', {}), ...Object.fromEntries(fakture.map(({ id, ...f }) => [id, f])) });
+      pisi('kupci', { ...citaj('kupci', {}), ...kupci });
+      pisi('artikli', { ...citaj('artikli', {}), ...artikli });
+      pisi('fpostavke', { ...citaj('fpostavke', {}), ...postavke });
+    },
     async obrisiFakturu({ id }) { const sve = citaj('fakture', {}); delete sve[id]; pisi('fakture', sve); await pauza(); },
     async spremiSifru(vrsta, id, p) { const sve = citaj(vrsta, {}); sve[id] = p; pisi(vrsta, sve); await pauza(); },
     async obrisiSifru(vrsta, id) { const sve = citaj(vrsta, {}); delete sve[id]; pisi(vrsta, sve); await pauza(); },
