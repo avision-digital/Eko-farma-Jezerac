@@ -608,7 +608,7 @@ input.input { touch-action: pan-y pinch-zoom; }
 .dok-btn { flex: none; width: 34px; height: 34px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'%3E%3Cpath stroke='%231c4727' fill='%23fff' d='M10 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v2M13 3v5h5'/%3E%3Cg stroke='%23c96a12' stroke-width='2.3'%3E%3Ccircle cx='15.5' cy='15.5' r='3.6' fill='%23fff'/%3E%3Cpath d='m18.3 18.3 3 3'/%3E%3C/g%3E%3C/svg%3E") center / 21px no-repeat; cursor: pointer; }
 .dok-btn.is-olovka { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%231c4727' stroke-width='1.7' stroke-linejoin='round'%3E%3Cpath fill='%23fff' d='m4 20 1.2-4.8 3.6 3.6z'/%3E%3Cpath fill='%23e8862b' d='M5.2 15.2 14.9 5.5l3.6 3.6-9.7 9.7z'/%3E%3Cpath fill='%23c8402a' d='m14.9 5.5 1.7-1.7a1.7 1.7 0 0 1 2.4 0l1.2 1.2a1.7 1.7 0 0 1 0 2.4l-1.7 1.7z'/%3E%3C/svg%3E"); }
 .dok-btn:hover, .dok-btn:focus-visible { border-color: var(--orange); box-shadow: 0 0 0 3px rgb(232 134 43 / .22); outline: 0; }
-html:has(.dok[open]) { overflow: hidden; scrollbar-gutter: stable; }
+@media (pointer: coarse) { html:has(.dok[open]) { overflow: hidden; } } /* prst ne pomjera listu iza dokumenta */
 .dok { width: min(880px, calc(100vw - 32px)); height: calc(100vh - 32px); height: calc(100dvh - 32px); max-width: none; max-height: none; padding: 0; overflow: hidden; }
 .dok[open] { display: flex; flex-direction: column; }
 .dok-glava { display: flex; align-items: center; gap: 10px; padding: 12px 14px 12px 22px; border-bottom: 1px solid var(--line); }
