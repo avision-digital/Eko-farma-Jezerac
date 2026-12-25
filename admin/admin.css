@@ -10,6 +10,7 @@
   --forest: #1c4727; --green: #2f7d3f; --ink: #14261a; --grey: #4f5c53; --line: #ddd0b6; --orange: #e8862b; --error: #a8360a;
   --font: 'Nunito', system-ui, sans-serif; --head: 'Quicksand', 'Nunito', system-ui, sans-serif;
   --row: 30px;
+  --hover: .28s cubic-bezier(.4, 0, .2, 1); --hover-brzi: .16s ease-out; /* brzi: sitna dugmad jedno do drugog (kalendar, kalkulator, liste) */
 }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -40,12 +41,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .bar-logo img { width: auto; height: 34px; }
 .bar-logo small { padding: 2px 8px; border-radius: 999px; background: var(--orange); color: var(--ink); font-size: .75rem; }
 .tabs { display: flex; gap: 4px; margin-left: 10px; }
-.tab { min-height: 38px; padding: 6px 16px; border: 0; border-radius: 999px; background: transparent; color: rgb(255 255 255 / .8); font-weight: 700; cursor: pointer; text-decoration: none; transition: background-color .18s, color .18s; display: inline-flex; align-items: center; }
+.tab { min-height: 38px; padding: 6px 16px; border: 0; border-radius: 999px; background: transparent; color: rgb(255 255 255 / .8); font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
 .tab:hover { background: rgb(255 255 255 / .1); color: var(--white); }
 .tab[aria-selected="true"] { background: var(--paper); color: var(--forest); }
 .bar-right { display: flex; align-items: center; gap: 12px; margin-left: auto; font-size: .9rem; }
 .bar-right .who { color: rgb(255 255 255 / .75); }
-.link-btn { min-height: 36px; padding: 4px 14px; border: 1.5px solid rgb(255 255 255 / .35); border-radius: 999px; background: none; color: var(--white); font-weight: 700; text-decoration: none; cursor: pointer; display: inline-flex; align-items: center; transition: background-color .18s, border-color .18s, color .18s; }
+.link-btn { min-height: 36px; padding: 4px 14px; border: 1.5px solid rgb(255 255 255 / .35); border-radius: 999px; background: none; color: var(--white); font-weight: 700; text-decoration: none; cursor: pointer; display: inline-flex; align-items: center; }
 .link-btn:hover { border-color: var(--orange); background: var(--orange); color: var(--ink); }
 .status { color: rgb(255 255 255 / .8); font-size: .85rem; white-space: nowrap; }
 .status.is-error { color: #ffc9b0; }
@@ -63,7 +64,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .input { width: 100%; min-height: 44px; padding: 8px 12px; border: 1.5px solid #c4b695; border-radius: 12px; background: var(--white); caret-color: var(--forest); transition: border-color .2s, box-shadow .2s; }
 .input:hover { border-color: var(--orange); }
 .input:focus { outline: 0; border-color: var(--forest); box-shadow: 0 0 0 3px rgb(232 134 43 / .35); }
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 22px; border: 0; border-radius: 999px; background: linear-gradient(var(--orange), var(--orange)) left / 0 100% no-repeat, var(--forest); color: var(--white); font-weight: 700; text-decoration: none; cursor: pointer; transition: background-size .3s ease-out, color .18s; }
+/* Hover na svoj dugmadi: pozadina, tekst i okvir se mijenjaju zajedno, istim prelazom. Nova dugmad ga dobiju sama. */
+button, .btn, .link-btn, .tab, .tekst-btn { transition: background-color var(--hover), background-size var(--hover), color var(--hover), border-color var(--hover), box-shadow var(--hover), text-decoration-color var(--hover), text-decoration-thickness var(--hover), opacity var(--hover), transform var(--hover); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 22px; border: 0; border-radius: 999px; background: linear-gradient(var(--orange), var(--orange)) left / 0 100% no-repeat, var(--forest); color: var(--white); font-weight: 700; text-decoration: none; cursor: pointer; }
 .btn:hover { background-size: 100% 100%, auto; color: var(--ink); }
 .btn-wide { width: 100%; margin-top: 18px; }
 /* Plus ispred natpisa: nacrtan, s razmakom do teksta (uz razmak dugmeta). */
@@ -113,7 +116,7 @@ html.u-tabeli, html.u-tabeli body { height: 100%; overflow: hidden; overscroll-b
 /* Naslovi kolona: u jednom redu kad stane, centrirani po visini i širini. */
 .g-titles .g-cell { display: flex; align-items: center; justify-content: center; min-height: var(--row); padding: 3px 4px; background: var(--beige); color: var(--forest); font-family: var(--head); font-size: .82rem; font-weight: 700; line-height: 1.1; text-align: center; white-space: normal; text-wrap: balance; cursor: default; }
 .g-filter .g-cell { display: flex; align-items: center; height: 36px; padding: 0 3px; background: var(--beige); cursor: default; }
-.f-btn { display: flex; align-items: center; gap: 2px; width: 100%; height: 26px; padding: 0 4px 0 7px; border: 1px solid #c9bb9b; border-radius: 8px; background: var(--white); color: var(--grey); font-size: .8rem; text-align: left; cursor: pointer; transition: border-color .15s, background-color .15s, color .15s; }
+.f-btn { display: flex; align-items: center; gap: 2px; width: 100%; height: 26px; padding: 0 4px 0 7px; border: 1px solid #c9bb9b; border-radius: 8px; background: var(--white); color: var(--grey); font-size: .8rem; text-align: left; cursor: pointer; }
 .f-btn span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .f-btn::after { content: ""; flex: none; width: 7px; height: 7px; margin: 0 2px 3px 0; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); opacity: .7; transition: transform .15s; }
 .f-btn:hover { border-color: var(--orange); color: var(--ink); }
@@ -163,14 +166,14 @@ html.u-tabeli, html.u-tabeli body { height: 100%; overflow: hidden; overscroll-b
 .zb { display: flex; flex: 1 0 auto; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 50px; padding: 0 12px; border-radius: 11px; background: var(--white); box-shadow: 0 1px 0 rgb(28 71 39 / .12); line-height: 1.1; white-space: nowrap; }
 .zb small { color: var(--grey); font-size: .74rem; font-weight: 600; }
 .zb b { color: var(--forest); font-size: 1rem; font-variant-numeric: tabular-nums; }
-.zb-btn { flex: none; height: 50px; padding: 0 16px; border: 0; border-radius: 11px; background: var(--forest); color: var(--white); font-size: .84rem; font-weight: 700; white-space: nowrap; cursor: pointer; transition: background-color .15s, color .15s; }
+.zb-btn { flex: none; height: 50px; padding: 0 16px; border: 0; border-radius: 11px; background: var(--forest); color: var(--white); font-size: .84rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .zb-btn:hover { background: var(--orange); color: var(--ink); }
 .zb-btn-x { background: var(--white); color: var(--error); box-shadow: inset 0 0 0 1.5px currentColor; }
 .zb-btn-vrati { display: inline-flex; align-items: center; gap: 7px; background: var(--white); color: var(--forest); box-shadow: inset 0 0 0 1.5px currentColor; }
 .vrati-obavijest { position: fixed; left: 50%; bottom: 86px; z-index: 35; display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100vw - 24px); padding: 7px 7px 7px 18px; border-radius: 14px; background: var(--ink); color: var(--white); font-size: .9rem; box-shadow: 0 14px 34px rgb(10 24 15 / .3); opacity: 0; visibility: hidden; pointer-events: none; transform: translate(-50%, 14px); transition: opacity .2s ease, transform .2s ease, visibility .2s; }
 .vrati-obavijest.is-on { opacity: 1; visibility: visible; pointer-events: auto; transform: translate(-50%, 0); }
 .vrati-obavijest span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vrati-obavijest button { flex: none; display: inline-flex; align-items: center; gap: 7px; height: 42px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--orange); color: var(--ink); font: inherit; font-weight: 800; cursor: pointer; transition: background-color .15s; }
+.vrati-obavijest button { flex: none; display: inline-flex; align-items: center; gap: 7px; height: 42px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--orange); color: var(--ink); font: inherit; font-weight: 800; cursor: pointer; }
 .vrati-obavijest button:hover { background: var(--white); }
 .vrati-obavijest button:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
 .zb-btn-x:hover { background: var(--error); color: var(--white); }
@@ -201,7 +204,7 @@ html.u-tabeli, html.u-tabeli body { height: 100%; overflow: hidden; overscroll-b
 }
 .podsjetnik { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; margin: 0; padding: 6px 20px; border-bottom: 1px solid var(--line); background: #fbe3c6; color: var(--ink); font-size: .9rem; font-weight: 600; }
 .podsjetnik[hidden] { display: none; }
-.podsjetnik button { min-height: 32px; padding: 3px 16px; border: 0; border-radius: 999px; background: var(--forest); color: var(--white); font: inherit; font-weight: 700; cursor: pointer; transition: background-color .18s, color .18s; }
+.podsjetnik button { min-height: 32px; padding: 3px 16px; border: 0; border-radius: 999px; background: var(--forest); color: var(--white); font: inherit; font-weight: 700; cursor: pointer; }
 .podsjetnik button:hover { background: var(--orange); color: var(--ink); }
 .podsjetnik button:disabled { opacity: .6; cursor: progress; }
 
@@ -215,7 +218,7 @@ html.u-tabeli, html.u-tabeli body { height: 100%; overflow: hidden; overscroll-b
 .meni input.is-error { border-color: var(--error); background: #fdf1ec; }
 .meni-lista, .meni-izbor { max-height: 290px; overflow-y: auto; margin: 6px 0 0; padding: 0; list-style: none; }
 .meni-izbor { max-height: 360px; margin: 0; }
-.meni-lista label { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 8px; cursor: pointer; transition: background-color .1s; }
+.meni-lista label { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 8px; cursor: pointer; transition: background-color var(--hover-brzi); }
 .meni-lista label:hover { background: var(--mint); }
 .meni-lista span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .meni-lista small { flex: none; color: var(--grey); font-size: .75rem; font-variant-numeric: tabular-nums; }
@@ -223,7 +226,7 @@ html.u-tabeli, html.u-tabeli body { height: 100%; overflow: hidden; overscroll-b
 .meni-izbor button { display: block; width: 100%; padding: 7px 10px; border: 0; border-radius: 8px; background: none; text-align: left; cursor: pointer; }
 .meni-izbor button:hover, .meni-izbor button:focus-visible { outline: 0; background: var(--mint); color: var(--forest); }
 .meni-periodi, .meni-uslovi { display: flex; flex-wrap: wrap; gap: 5px; }
-.meni-periodi button, .meni-uslovi button { min-height: 30px; padding: 3px 10px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--white); font-size: .8rem; font-weight: 600; cursor: pointer; transition: background-color .15s, border-color .15s, color .15s; }
+.meni-periodi button, .meni-uslovi button { min-height: 30px; padding: 3px 10px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--white); font-size: .8rem; font-weight: 600; cursor: pointer; }
 .meni-periodi button:hover, .meni-uslovi button:hover { border-color: var(--orange); }
 .meni-periodi button.is-on, .meni-uslovi button.is-on { border-color: var(--forest); background: var(--forest); color: var(--white); }
 .meni-od-do { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
@@ -244,7 +247,9 @@ html.u-tabeli, html.u-tabeli body { height: 100%; overflow: hidden; overscroll-b
 .kal-naslov:hover, .kal-nav:hover { background: var(--mint); }
 .kal-dani { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
 .kal-dani span { padding: 3px 0; color: var(--grey); font-size: .72rem; font-weight: 700; text-align: center; }
-.kal-dani button { height: 32px; border: 0; border-radius: 8px; background: none; font-size: .85rem; font-variant-numeric: tabular-nums; cursor: pointer; transition: background-color .1s; }
+.kal-dani button { height: 32px; border: 0; border-radius: 8px; background: none; font-size: .85rem; font-variant-numeric: tabular-nums; cursor: pointer; }
+.kal-dani button, .kalk-tipke button, .kalk-mem button { transition-duration: .16s; }
+.kalk-tipke button:active, .kalk-tipke button.is-down { transition-duration: 0s; }
 .kal-dani button:hover { background: var(--mint); }
 .kal-dani button.is-van { color: #a59c88; }
 .kal-dani button.is-danas { box-shadow: inset 0 0 0 1.5px var(--orange); font-weight: 700; }
@@ -263,7 +268,7 @@ html.u-tabeli, html.u-tabeli body { height: 100%; overflow: hidden; overscroll-b
 
 /* Padajuća lista za opis, konto, dobavljača i način isplate (kao combo u Accessu) */
 .combo-list { position: fixed; z-index: 40; max-height: 260px; overflow-y: auto; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--white); box-shadow: 0 14px 34px rgb(28 71 39 / .22); font-size: .9rem; animation: pop .12s ease-out; }
-.combo-list li { padding: 5px 10px; border-radius: 8px; white-space: nowrap; cursor: pointer; transition: background-color .1s; }
+.combo-list li { padding: 5px 10px; border-radius: 8px; white-space: nowrap; cursor: pointer; transition: background-color var(--hover-brzi), color var(--hover-brzi); }
 .combo-list li:hover, .combo-list li.is-active { background: var(--mint); color: var(--forest); }
 .combo-list ul { margin: 0; padding: 0; list-style: none; }
 @keyframes pop { from { opacity: 0; transform: translateY(-4px); } }
@@ -277,7 +282,7 @@ html.u-tabeli, html.u-tabeli body { height: 100%; overflow: hidden; overscroll-b
 .dialog h2 { font-size: 1.4rem; }
 .dialog p { margin-top: 8px; color: var(--grey); }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
-.btn-ghost { background: none; box-shadow: inset 0 0 0 2px var(--forest); color: var(--forest); }
+.btn-ghost { background: transparent; box-shadow: inset 0 0 0 2px var(--forest); color: var(--forest); }
 .btn-ghost:hover { background: var(--mint); color: var(--forest); }
 
 /* ---------- Pregled (statistika) ---------- */
@@ -333,7 +338,7 @@ html.u-tabeli, html.u-tabeli body { height: 100%; overflow: hidden; overscroll-b
 /* Uređivač politike privatnosti: tekst izgleda kao na stranici. */
 .uredjivac { margin-top: 16px; }
 .ur-alati { position: sticky; top: 56px; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border: 1.5px solid #c4b695; border-bottom: 0; border-radius: 16px 16px 0 0; background: var(--beige); }
-.ur-alati button { min-height: 40px; padding: 4px 14px; border: 1.5px solid transparent; border-radius: 999px; background: var(--white); color: var(--forest); font-weight: 600; cursor: pointer; transition: background-color .18s, border-color .18s, color .18s; }
+.ur-alati button { min-height: 40px; padding: 4px 14px; border: 1.5px solid transparent; border-radius: 999px; background: var(--white); color: var(--forest); font-weight: 600; cursor: pointer; }
 .ur-alati button:hover { border-color: var(--orange); }
 .ur-alati button[aria-pressed="true"] { background: var(--forest); color: var(--white); }
 .ur-alati button:disabled { opacity: .5; cursor: default; border-color: transparent; }
@@ -357,7 +362,7 @@ html.u-tabeli, html.u-tabeli body { height: 100%; overflow: hidden; overscroll-b
 }
 .card .sub.is-warn { color: #a34e00; font-weight: 700; }
 .kopija-folder b { color: var(--forest); }
-.tekst-btn { padding: 0; border: 0; background: none; color: var(--green); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.tekst-btn { padding: 0; border: 0; background: none; color: var(--green); font: inherit; font-weight: 700; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; }
 .tekst-btn:hover { color: var(--orange); }
 .tekst-btn[hidden] { display: none; }
 .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 14px; }
@@ -376,7 +381,7 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-size
 .card textarea.input { overflow-y: hidden; }
 .edit-table .input.num { text-align: right; font-variant-numeric: tabular-nums; }
 .row-actions { white-space: nowrap; }
-.icon-btn { width: 36px; height: 36px; border: 1.5px solid var(--line); border-radius: 50%; background: var(--white); color: var(--forest); font-weight: 700; cursor: pointer; transition: background-color .18s, border-color .18s, color .18s; }
+.icon-btn { width: 36px; height: 36px; border: 1.5px solid var(--line); border-radius: 50%; background: var(--white); color: var(--forest); font-weight: 700; cursor: pointer; }
 .icon-btn:hover:not(:disabled) { border-color: var(--orange); background: var(--orange); color: var(--ink); }
 .icon-btn:disabled { opacity: .35; cursor: default; }
 .icon-btn-x:hover:not(:disabled) { border-color: var(--error); background: var(--error); color: var(--white); }
@@ -389,7 +394,7 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-size
 .photo-img { position: relative; display: block; overflow: hidden; height: 190px; border-radius: 16px; background: var(--beige); cursor: pointer; }
 .photo-img img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .5s cubic-bezier(.2, .7, .2, 1); }
 .photo-img:hover img { transform: scale(1.04); }
-.photo-change { position: absolute; left: 50%; bottom: 10px; translate: -50% 0; padding: 6px 14px; border-radius: 999px; background: var(--forest); color: var(--white); font-size: .85rem; font-weight: 700; opacity: 0; transition: opacity .2s, background-color .2s, color .2s; }
+.photo-change { position: absolute; left: 50%; bottom: 10px; translate: -50% 0; padding: 6px 14px; border-radius: 999px; background: var(--forest); color: var(--white); font-size: .85rem; font-weight: 700; opacity: 0; transition: opacity var(--hover), background-color var(--hover), color var(--hover); }
 .photo-img:hover .photo-change, .photo-img:focus-within .photo-change { opacity: 1; }
 .photo-img:hover .photo-change { background: var(--orange); color: var(--ink); }
 .photo-img:focus-within { outline: 3px solid var(--orange); outline-offset: 2px; }
@@ -436,7 +441,7 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-size
 .chips::-webkit-scrollbar-track { background: transparent; }
 .chips::-webkit-scrollbar-thumb { min-width: 40px; border: 0; background: rgb(28 71 39 / .35); }
 .chips-crta { width: 1.5px; height: 24px; margin: 0 6px; background: var(--line); }
-.chip { min-height: 38px; padding: 4px 15px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--white); font-size: .88rem; font-weight: 700; cursor: pointer; transition: background-color .15s, border-color .15s, color .15s; }
+.chip { min-height: 38px; padding: 4px 15px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--white); font-size: .88rem; font-weight: 700; cursor: pointer; }
 .chip:hover { border-color: var(--orange); }
 .chip[aria-pressed="true"] { border-color: var(--forest); background: var(--forest); color: var(--white); }
 .period-od-do { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
@@ -452,16 +457,16 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-size
 .af-btn small { color: var(--grey); font-size: .78rem; font-weight: 600; }
 .af-btn span { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--forest); }
 .af-btn::after { content: ""; width: 7px; height: 7px; margin: 0 0 3px 2px; border: solid var(--grey); border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); }
-.af-x { width: 34px; border: 0; border-left: 1px solid var(--line); background: none; color: var(--grey); font-size: 1.15rem; cursor: pointer; transition: background-color .15s, color .15s; }
+.af-x { width: 34px; border: 0; border-left: 1px solid var(--line); background: none; color: var(--grey); font-size: 1.15rem; cursor: pointer; }
 .af-x:hover { background: var(--error); color: var(--white); }
-.af-dodaj { min-height: 38px; padding: 4px 16px; border: 1.5px dashed var(--forest); border-radius: 999px; background: none; color: var(--forest); font-weight: 700; cursor: pointer; transition: background-color .15s, color .15s; }
-.af-dodaj:hover { border-style: solid; background: var(--forest); color: var(--white); }
+.af-dodaj { min-height: 38px; padding: 4px 16px; border: 1.5px dashed var(--forest); border-radius: 999px; background: none; color: var(--forest); font-weight: 700; cursor: pointer; }
+.af-dodaj:hover { background: var(--forest); color: var(--white); }
 .af-ponisti { min-height: 38px; padding: 4px 10px; border: 0; background: none; color: var(--error); font-size: .88rem; font-weight: 700; text-decoration: underline; cursor: pointer; }
 .prazno { margin-top: 18px; padding: 28px; border-radius: 18px; background: var(--white); color: var(--grey); text-align: center; }
 
 /* ---------- Kalkulator (kao standardni Windows kalkulator) ---------- */
 
-.kalk-fab { position: fixed; right: 16px; bottom: 10px; z-index: 30; display: grid; place-items: center; width: 52px; height: 52px; border: 0; border-radius: 50%; background: var(--forest); color: var(--white); box-shadow: 0 8px 20px rgb(28 71 39 / .3); cursor: pointer; transition: background-color .18s, color .18s, transform .18s; }
+.kalk-fab { position: fixed; right: 16px; bottom: 10px; z-index: 30; display: grid; place-items: center; width: 52px; height: 52px; border: 0; border-radius: 50%; background: var(--forest); color: var(--white); box-shadow: 0 8px 20px rgb(28 71 39 / .3); cursor: pointer; }
 .kalk-fab:hover { background: var(--orange); color: var(--ink); transform: translateY(-2px); }
 .kalk-fab.is-open { background: var(--orange); color: var(--ink); }
 .kalk { position: fixed; right: 16px; bottom: 72px; z-index: 50; display: flex; flex-direction: column; width: 320px; padding: 6px 6px 6px; border: 1px solid var(--line); border-radius: 14px; background: #f6f1e6; box-shadow: 0 22px 54px rgb(10 24 15 / .32); animation: pop .15s ease-out; }
@@ -481,7 +486,7 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-size
 .kalk-mem button { height: 32px; border: 0; border-radius: 6px; background: none; color: var(--ink); font-size: .8rem; font-weight: 700; cursor: pointer; }
 .kalk-mem button:hover:not(:disabled) { background: rgb(28 71 39 / .08); }
 .kalk-tipke { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; }
-.kalk-tipke button { height: 48px; border: 1px solid rgb(28 71 39 / .07); border-radius: 6px; background: #fbf8f1; color: var(--ink); font-size: 1.05rem; cursor: pointer; transition: background-color .1s, color .1s; }
+.kalk-tipke button { height: 48px; border: 1px solid rgb(28 71 39 / .07); border-radius: 6px; background: #fbf8f1; color: var(--ink); font-size: 1.05rem; cursor: pointer; }
 .kalk-tipke .t-cif { background: var(--white); font-size: 1.15rem; font-weight: 700; }
 .kalk-tipke .t-op { font-size: 1.35rem; }
 .kalk-tipke button:hover:not(:disabled) { background: #efe8da; }
@@ -564,7 +569,7 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-size
 .fak-lista { margin-top: 14px; padding: 6px 10px; }
 .fak-lista .prazno { margin: 0; }
 .fak-tabela { font-size: .95rem; }
-.fak-tabela tbody tr { cursor: pointer; transition: background-color .12s; }
+.fak-tabela tbody tr { cursor: pointer; transition: background-color var(--hover-brzi); }
 .fak-tabela tbody tr:hover, .fak-tabela tbody tr:focus-visible { background: var(--mint); outline: 0; }
 .fak-tabela td { padding: 9px 8px; }
 .sivo { color: var(--grey); }
@@ -645,7 +650,7 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-size
 .kasa-od-do label { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); font-weight: 600; }
 .kasa-od-do .input { width: 120px; min-height: 38px; padding: 6px 10px; }
 .kasa-nacin { display: grid; gap: 8px; margin-top: 12px; }
-.kasa-nacin label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 14px; cursor: pointer; transition: border-color .15s, background-color .15s; }
+.kasa-nacin label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 14px; cursor: pointer; transition: border-color var(--hover), background-color var(--hover); }
 .kasa-nacin label:has(input:checked) { border-color: var(--forest); background: var(--mint); }
 .kasa-nacin input { margin-top: 2px; }
 .kasa-od-do .kvacica { min-height: 38px; cursor: pointer; }
