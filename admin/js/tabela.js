@@ -22,7 +22,7 @@ const LISTA = (c) => c.tip === 'combo' || c.tip === 'vrsta';
 class Combo {
   constructor() {
     this.el = document.createElement('div');
-    this.el.className = 'combo-list';
+    this.el.className = 'combo-list u-tabeli';
     this.el.hidden = true;
     this.el.setAttribute('role', 'listbox');
     document.body.append(this.el);
@@ -58,8 +58,8 @@ class Combo {
 
   detach() {
     if (this.input) this.input.removeEventListener('input', this.onInput);
-    this.input = null;
     this.close();
+    this.input = null;
   }
 
   // Cijela lista (klik na polje), s označenom trenutnom vrijednošću.
@@ -82,7 +82,8 @@ class Combo {
     this.mark();
     const r = this.input.getBoundingClientRect();
     this.el.style.left = `${Math.round(r.left)}px`;
-    this.el.style.minWidth = `${Math.round(Math.max(r.width, 160))}px`;
+    this.el.style.width = `${r.width}px`; // tačno koliko i ćelija
+    this.input.classList.add('is-otvoren');
     const below = window.innerHeight - r.bottom;
     this.el.hidden = false;
     const h = Math.min(this.el.scrollHeight, 260);
@@ -94,7 +95,7 @@ class Combo {
     this.el.querySelector('.is-active')?.scrollIntoView({ block: 'nearest' });
   }
 
-  close() { this.el.hidden = true; this.active = -1; }
+  close() { this.el.hidden = true; this.active = -1; this.input?.classList.remove('is-otvoren'); }
   get isOpen() { return !this.el.hidden; }
 
   pick(value) {
@@ -339,6 +340,7 @@ export function napraviTabelu({ grid, wrap, zbirEl, pozadina, status, potvrdi, n
     editor.enterKeyHint = naDodir() ? 'done' : 'next';
     editor.setAttribute('aria-label', c.naslov);
     editor.classList.remove('is-error');
+    editor.classList.toggle('s-listom', c.tip === 'datum' || LISTA(c));
     if (LISTA(c)) combo.attach(editor, liste[c.k]);
     editor.focus({ preventScroll: true });
     if (oznaci) editor.select();
@@ -489,9 +491,11 @@ export function napraviTabelu({ grid, wrap, zbirEl, pozadina, status, potvrdi, n
   });
 
   // Ponovni klik u polje koje se već uređuje otvori kalendar ili listu.
-  editor.addEventListener('mousedown', () => {
+  // Klik na strelicu otvorenog polja zatvori listu.
+  editor.addEventListener('mousedown', (e) => {
     if (!aktivno) return;
     const c = KOLONE[aktivno.kol];
+    if (editor.classList.contains('is-otvoren') && e.clientX > editor.getBoundingClientRect().right - 16) { e.preventDefault(); combo.close(); kalendar.zatvori(); return; }
     if ((c.tip === 'datum' && !kalendar.otvoren) || (LISTA(c) && !combo.isOpen)) setTimeout(otvoriPomoc, 0);
   });
 

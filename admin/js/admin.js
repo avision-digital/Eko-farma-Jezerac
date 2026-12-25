@@ -11,12 +11,14 @@ import { napraviStatus, napraviPotvrdu } from './ui.js';
 import { pripremiSliku } from './slike.js';
 import { napraviPolitiku, politikaSaStranice, politikaPrazna } from './politika.js';
 import { escapeHtml, kada, unesiBroj } from './format.js';
+import { rastegni, ukljuciPolja } from './polja.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const status = napraviStatus($('[data-status]'));
 const potvrdi = napraviPotvrdu();
 const FARMA = window.FARMA;
+ukljuciPolja();
 
 /* ---------- Brojevi telefona ---------- */
 
@@ -190,25 +192,11 @@ function stanjeObjave() {
 
 /* ---------- Polja (narudžbe, tekstovi, kontakt) ---------- */
 
-// Tekstualna polja rastu s tekstom, pa nema skrola unutar polja (ni na mobitelu).
-function rastegni(t) {
-  if (t.tagName !== 'TEXTAREA') return;
-  t.style.height = 'auto';
-  t.style.height = `${t.scrollHeight + t.offsetHeight - t.clientHeight}px`;
-}
-let sirinaProzora = window.innerWidth;
-window.addEventListener('resize', () => {
-  if (window.innerWidth === sirinaProzora) return;
-  sirinaProzora = window.innerWidth;
-  $$('textarea[data-polje]').forEach(rastegni);
-});
-
 function popuniPolja() {
   for (const el of $$('[data-polje]')) {
     el.value = s.polja[el.dataset.polje] ?? '';
     requestAnimationFrame(() => rastegni(el));
     el.addEventListener('input', () => {
-      rastegni(el);
       s.polja[el.dataset.polje] = el.value;
       el.classList.toggle('is-error', !el.value.trim() && !/telefon2|facebook/.test(el.dataset.polje));
       politika.osvjeziKontakt();

@@ -478,7 +478,7 @@ a { color: inherit; }
   right: 1%;
   width: min(46vw, 640px);
   aspect-ratio: 480 / 266;
-  background: url("../assets/img/logo-svijetli.webp") center / contain no-repeat;
+  background: url("../assets/img/logo-svijetli.webp?v=2012") center / contain no-repeat;
   opacity: .1;
   transform: translateY(-50%);
   -webkit-mask-image: linear-gradient(to right, transparent 0, #000 30%);

@@ -8,10 +8,12 @@ import { napraviStatus, napraviPotvrdu } from './ui.js';
 import { danaOd, dana, PODSJETI_DANA } from './kopija.js';
 import { napraviKopiju } from './kopija-tab.js';
 import { napraviKalkulator } from './kalkulator.js';
+import { ukljuciPolja } from './polja.js';
 
 const $ = (s) => document.querySelector(s);
 const status = napraviStatus($('[data-status]'));
 const potvrdi = napraviPotvrdu();
+ukljuciPolja();
 
 let p;
 try {

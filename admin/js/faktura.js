@@ -20,7 +20,7 @@ export const PLACANJE = ['Virman', 'Gotovina', 'Kartica', 'Ček'];
 export const ZADANE_POSTAVKE = {
   zaglavlje: 'Eko farma „Jezerac“\nKonatur 10A, 72270 Travnik\nID broj: 4338235090002\nTel: 061 366 168, 061 278 300\nE-mail: ekofarma.jezerac@gmail.com',
   podnozje: '',
-  pdvTekst: 'Obveznik nije u sistemu PDV-a.',
+  pdvTekst: 'Obveznik nije u sistemu PDV-a',
   mjesto: 'Travnik',
   tekstovi: [],
   placanje: 'Virman',

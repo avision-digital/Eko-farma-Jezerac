@@ -251,6 +251,9 @@ async function upisiNalog(sastrane, ulaz, ime, xml) {
       // Ako privremene datoteke više nema, premještanje je ipak uspjelo: ne smije se slati još jednom.
       try { await sastrane.getFileHandle(tmp); } catch { return; }
       await sastrane.removeEntry(tmp).catch(() => {});
+      // Premještanje u .xml preglednik svaki put pita ("ova vrsta datoteke može biti opasna"). Ako se to odbije, nalog se
+      // ne smije poslati drugim putem: račun bi izašao iako je korisnik rekao ne.
+      if (e.name !== 'NotSupportedError') throw new NijePoslano('Nalog nije poslan na kasu jer preglednik nije sačuvao datoteku. Kad pita za datoteku .xml, izaberite Sačuvaj, pa pokušajte ponovo.');
       console.warn('Premještanje naloga nije podržano, piše se direktno', e);
     }
   }
@@ -332,6 +335,7 @@ export function napraviKasu(postavke) {
     const ime = imeNaloga(n, komanda, bz);
     try { await upisiNalog(f.sastrane, f.ulaz, `${ime}.xml`, xml); } catch (e) {
       try { await f.ulaz.removeEntry(`${ime}.xml`); } catch { /* nije ni nastala */ }
+      if (e instanceof NijePoslano) throw e;
       throw new NijePoslano(`Nalog nije upisan u folder kase (${e.message}).`);
     }
     const kraj = Date.now() + cekanje();

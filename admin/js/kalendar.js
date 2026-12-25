@@ -110,7 +110,9 @@ export class KalendarPolje {
   get otvoren() { return !this.el.hidden; }
 
   otvori(polje, datum, onPick) {
+    if (this.polje && this.polje !== polje) this.polje.classList.remove('is-otvoren');
     this.polje = polje;
+    polje.classList.add('is-otvoren');
     this.onPick = onPick;
     this.kal.postavi(datum);
     this.el.hidden = false;
@@ -122,6 +124,8 @@ export class KalendarPolje {
     const polje = this.polje;
     if (!polje?.isConnected) return;
     const r = polje.getBoundingClientRect();
+    // Širok kao polje; u uskom polju (tabela, Od i Do) najmanje koliko treba za sedam dana.
+    this.el.style.width = `${Math.max(248, r.width)}px`;
     const w = this.el.offsetWidth;
     const h = this.el.offsetHeight;
     const lijevo = Math.max(8, Math.min(r.left, window.innerWidth - w - 8));
@@ -132,6 +136,7 @@ export class KalendarPolje {
 
   zatvori() {
     this.el.hidden = true;
+    this.polje?.classList.remove('is-otvoren');
     this.polje = null;
     this.onPick = null;
   }

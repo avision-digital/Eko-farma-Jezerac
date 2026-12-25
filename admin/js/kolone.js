@@ -28,8 +28,8 @@ export const KOLONE = [
   // mob = najmanja širina na mobitelu (tamo se tabela skrola u stranu, pa tekst može biti širi).
   { k: 'datum', naslov: 'Datum', w: 82, min: 70, mob: 72, tip: 'datum' },
   { k: 'bdk', naslov: 'Broj r/n', w: 120, min: 66, tip: 'tekst', max: 50 },
-  { k: 'opis', naslov: 'Opis', w: 190, min: 78, mob: 96, tip: 'combo', max: 200 },
-  { k: 'pr', naslov: 'Vrsta', w: 62, min: 62, tip: 'vrsta', prikaz: vrstaNaziv },
+  { k: 'opis', naslov: 'Opis', w: 184, min: 71, mob: 96, tip: 'combo', max: 200 },
+  { k: 'pr', naslov: 'Vrsta', w: 72, min: 69, tip: 'vrsta', prikaz: vrstaNaziv },
   { k: 'kol', naslov: 'Količina', w: 66, min: 68, tip: 'broj', prikaz: broj },
   { k: 'jm', naslov: 'Jedinica mjere', w: 84, min: 106, tip: 'tekst', max: 50 },
   { k: 'cjn', naslov: 'Cijena', w: 70, min: 60, tip: 'broj', prikaz: fiksno },

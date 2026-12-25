@@ -1,7 +1,8 @@
 /*
  * Vlastiti padajući meni umjesto onog iz preglednika. <select> ostaje u stranici, skriven, kao izvor podataka:
  * ostatak koda i dalje čita njegovu vrijednost i sluša "change", a na ekranu je dugme s listom u bojama farme.
- * Tastatura kao kod običnog izbora: strelice, Home, End, Enter, Esc i prvo slovo.
+ * Otvara se klikom, Enterom, razmakom, F4 ili Alt i strelicom dole. U otvorenoj listi: strelice, Home, End, Enter, Esc i prvo slovo.
+ * Dok je zatvorena, strelice vode na susjedno polje (polja.js).
  */
 const STRELICA = '<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5 6 6l4.5-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 let lista = null;
@@ -26,8 +27,8 @@ function napraviListu() {
 function smjesti() {
   const r = otvoren.btn.getBoundingClientRect();
   if (!otvoren.btn.isConnected || r.bottom < 0 || r.top > window.innerHeight) { zatvori(); return; }
-  lista.style.minWidth = `${r.width}px`;
-  lista.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - lista.offsetWidth - 8))}px`;
+  lista.style.width = `${r.width}px`; // tačno koliko i dugme
+  lista.style.left = `${r.left}px`;
   const gore = window.innerHeight - r.bottom < lista.offsetHeight + 12 && r.top > lista.offsetHeight + 12;
   lista.style.top = `${gore ? r.top - lista.offsetHeight - 6 : r.bottom + 6}px`;
 }
@@ -85,7 +86,7 @@ function otvori(sel, btn) {
 function tipka(e, sel, btn) {
   const moj = otvoren?.btn === btn;
   if (!moj) {
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); otvori(sel, btn); }
+    if (e.key === 'F4' || (e.altKey && e.key === 'ArrowDown')) { e.preventDefault(); otvori(sel, btn); }
     return;
   }
   const n = otvoren.opcije.length;

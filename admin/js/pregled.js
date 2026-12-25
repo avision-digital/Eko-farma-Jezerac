@@ -8,6 +8,7 @@ import { KOLONE, kolona, vrstaOd } from './kolone.js';
 import { FilterMeni, prazanFilter, provjera, aktivan, opisFiltera, osvjeziPeriod, periodi } from './filteri.js';
 import { km, kratko, broj, cijeli, escapeHtml, prikaziDatum, unesiDatum } from './format.js';
 import { KalendarPolje } from './kalendar.js';
+import { strelicaPolja, fokusBezListe } from './polja.js';
 import { pratiSkrol } from './ui.js';
 
 const MJESECI = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
@@ -242,7 +243,8 @@ export function napraviPregled(el, dohvatiRedove) {
       const p = unesiDatum(input.value);
       kalendar.otvori(input, p.vrijednost || filteri[0][kraj] || null, (v) => { kalendar.zatvori(); primijeni(v); });
     };
-    input.addEventListener('focus', otvori);
+    strelicaPolja(input, { otvoreno: () => kalendar.polje === input, otvori, zatvori: () => kalendar.zatvori() });
+    input.addEventListener('focus', () => { if (!fokusBezListe()) otvori(); });
     input.addEventListener('click', () => { if (kalendar.polje !== input) otvori(); });
     input.addEventListener('input', () => {
       input.classList.remove('is-error');

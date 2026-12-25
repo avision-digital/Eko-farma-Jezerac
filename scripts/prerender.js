@@ -22,7 +22,7 @@ const NAME = 'Eko farma "Jezerac"';
 const FARM_ID = `${SITE}/#farma`;
 const SITE_ID = `${SITE}/#web`;
 // Broj verzije natjera Facebook i WhatsApp da preuzmu novu sliku umjesto zapamćene.
-const OG_IMAGE = `${SITE}/assets/img/og.jpg?v=2`;
+const OG_IMAGE = `${SITE}/assets/img/og.jpg?v=3`;
 // 061 366 168 -> +387 61 366 168
 const medjunarodni = (t) => `+387 ${t.replace(/^\s*0/, '').trim()}`;
 const telefoni = kontakt.telefoni.filter(Boolean).map(medjunarodni);
@@ -43,11 +43,11 @@ const farm = {
   name: NAME,
   description: 'Proizvodnja, prodaja i dostava domaćih, konzumnih jaja na području Travnika.',
   url: `${SITE}/`,
-  logo: `${SITE}/assets/img/logo.webp`,
+  logo: `${SITE}/assets/img/logo.webp?v=2012`,
   image: [OG_IMAGE, `${SITE}/assets/img/hero.webp`],
   telephone: telefoni[0],
   email,
-  foundingDate: '2025',
+  foundingDate: '2012',
   address: {
     '@type': 'PostalAddress',
     streetAddress: ulica.trim(),

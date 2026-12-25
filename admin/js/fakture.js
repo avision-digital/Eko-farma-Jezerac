@@ -1,7 +1,7 @@
 /*
  * Tab Fakture u CRM-u, po uzoru na Access program "Fakturisanje":
  * lista faktura, faktura (kupac, stavke, napomena, štampa, Kopiraj), kupci, artikli,
- * kasa (fiskalni račun, Zaključi kasu, Mjesečni izvještaj, Unos gotovine) i postavke (zaglavlje fakture).
+ * kasa (fiskalni račun, Zaključi kasu, Mjesečni izvještaj, Unos gotovine) i postavke (podnožje, tekstovi, prvi broj).
  *
  * Faktura se sprema sama, malo poslije svake izmjene. Fiskalizovana faktura se više ne mijenja.
  */
@@ -16,6 +16,7 @@ import {
   noviBrojZahtjeva, ispravanKupac, folderPodrzan, izaberiFolder,
 } from './tring.js';
 import { ukrasiIzbore } from './izbor.js';
+import { strelicaPolja, fokusBezListe, rastegni, rastegniSve } from './polja.js';
 
 const POGLEDI = [['lista', 'Fakture'], ['kupci', 'Kupci'], ['artikli', 'Artikli'], ['kasa', 'Kasa'], ['postavke', 'Postavke']];
 const KUPAC_POLJA = [['naziv', 'Naziv'], ['idBroj', 'ID broj'], ['pdvBroj', 'PDV broj'], ['adresa', 'Adresa'], ['postanskiBroj', 'Poštanski broj'], ['mjesto', 'Mjesto'], ['zemlja', 'Zemlja']];
@@ -300,7 +301,9 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
         promjena();
       });
       if (k === 'naziv') {
-        inp.addEventListener('focus', () => ponudiKupce(inp));
+        strelicaPolja(inp, { otvoreno: () => combo.input === inp, otvori: () => ponudiKupce(inp, true), zatvori: () => combo.zatvori() });
+        inp.addEventListener('focus', () => { if (!fokusBezListe()) ponudiKupce(inp); });
+        inp.addEventListener('click', () => { if (combo.input !== inp) ponudiKupce(inp); });
         inp.addEventListener('keydown', (e) => { if (combo.input === inp) combo.tipka(e); });
         inp.addEventListener('blur', () => combo.zatvori());
       }
@@ -322,6 +325,7 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
     });
     const nap = V.querySelector('[data-napomena]');
     nap.value = f.napomena || '';
+    rastegni(nap);
     nap.addEventListener('input', () => { f.napomena = nap.value; promjena(); });
     V.querySelector('[data-tekstovi]').addEventListener('change', (e) => {
       const t = P().tekstovi?.[Number(e.target.value)];
@@ -329,6 +333,7 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
       if (!t) return;
       f.napomena = f.napomena ? `${f.napomena.replace(/\s+$/, '')}\n${t}` : t;
       nap.value = f.napomena;
+      rastegni(nap);
       promjena();
     });
 
@@ -373,8 +378,9 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
           : saSpiska(S.f) ? 'Kupac sa spiska. Izmjene adrese i brojeva se spremaju i u spisak kupaca.' : 'Novi kupac: spremit će se u spisak kupaca.';
   }
 
-  function ponudiKupce(inp) {
-    const q = mala(inp.value);
+  // sve = cijeli spisak (klik na strelicu), inače oni koji odgovaraju upisanom.
+  function ponudiKupce(inp, sve = false) {
+    const q = sve ? '' : mala(inp.value);
     const lista = Object.entries(S.kupci)
       .filter(([, k]) => !q || mala(k.naziv).includes(q) || String(k.idBroj || '').includes(q))
       .sort(([, a], [, b]) => mala(a.naziv).localeCompare(mala(b.naziv), 'bs'))
@@ -422,7 +428,9 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
           promjena();
         });
         if (k === 'opis') {
-          inp.addEventListener('focus', () => ponudiArtikle(inp, i));
+          strelicaPolja(inp, { otvoreno: () => combo.input === inp, otvori: () => ponudiArtikle(inp, i, true), zatvori: () => combo.zatvori() });
+          inp.addEventListener('focus', () => { if (!fokusBezListe()) ponudiArtikle(inp, i); });
+          inp.addEventListener('click', () => { if (combo.input !== inp) ponudiArtikle(inp, i); });
           inp.addEventListener('blur', () => combo.zatvori());
         }
         if (k === 'kol' || k === 'cijena' || k === 'rabat') {
@@ -456,8 +464,8 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
   }
   const osvjeziUkupno = () => { V.querySelector('[data-ukupno]').textContent = `${km(ukupno(S.f.stavke))} KM`; };
 
-  function ponudiArtikle(inp, i) {
-    const q = mala(inp.value);
+  function ponudiArtikle(inp, i, sve = false) {
+    const q = sve ? '' : mala(inp.value);
     const lista = Object.entries(S.artikli)
       .filter(([, a]) => !q || mala(a.naziv).includes(q) || String(a.sifra).startsWith(q))
       .sort(([, a], [, b]) => mala(a.naziv).localeCompare(mala(b.naziv), 'bs'))
@@ -984,8 +992,8 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
       <div class="fak-head"><div><h1>Postavke faktura</h1><p class="sub">Ono što je u Accessu bilo pod Config. Sprema se čim izađete iz polja.</p></div></div>
       <section class="card fak-postavke">
         <h2>Faktura</h2>
-        <div class="field"><label for="p-zag">Zaglavlje (naziv, adresa, ID broj, kontakt)</label><textarea class="input" id="p-zag" rows="6" data-p="zaglavlje">${h(p.zaglavlje)}</textarea><p class="sub">Prvi red se štampa podebljano. Prepišite ga iz Accessa (Config) da faktura bude ista.</p></div>
-        <div class="field"><label for="p-dno">Podnožje (npr. banka i broj računa)</label><textarea class="input" id="p-dno" rows="3" data-p="podnozje">${h(p.podnozje)}</textarea></div>
+        <p class="sub">Štampana faktura je ista kao u Accessu. Logo, telefon, e-mail, adresa, banka i ID broj su dio obrasca, pa se ovdje ne upisuju.</p>
+        <div class="field"><label for="p-dno">Podnožje (sitni red na dnu lista)</label><textarea class="input" id="p-dno" rows="1" data-p="podnozje">${h(p.podnozje)}</textarea></div>
         <div class="form-row">
           <div class="field"><label for="p-pdv">Tekst o PDV-u</label><input class="input" id="p-pdv" data-p="pdvTekst" value="${h(p.pdvTekst)}"></div>
           <div class="field"><label for="p-mj">Mjesto izdavanja</label><input class="input" id="p-mj" data-p="mjesto" value="${h(p.mjesto)}"></div>
@@ -1003,6 +1011,7 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
       const val = k === 'tekstovi' ? inp.value.split('\n').map((x) => x.trim()).filter(Boolean) : inp.value;
       spremiPostavke({ [k]: val });
     }));
+    rastegniSve(V);
     V.querySelector('[data-prvi]').addEventListener('change', (e) => {
       const n = Number(e.target.value.replace(/\D/g, '')) || null;
       e.target.value = n ?? '';
@@ -1026,7 +1035,8 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
       input.value = prikaziDatum(dohvati());
     };
     const otvoriKal = () => kalendar.otvori(input, unesiDatum(input.value).vrijednost || dohvati() || null, (v) => { kalendar.zatvori(); input.value = prikaziDatum(v); potvrdiDatum(); });
-    input.addEventListener('focus', otvoriKal);
+    strelicaPolja(input, { otvoreno: () => kalendar.polje === input, otvori: otvoriKal, zatvori: () => kalendar.zatvori() });
+    input.addEventListener('focus', () => { if (!fokusBezListe()) otvoriKal(); });
     input.addEventListener('click', () => { if (kalendar.polje !== input) otvoriKal(); });
     input.addEventListener('input', () => { input.classList.remove('is-error'); const p = unesiDatum(input.value); if (p.vrijednost && kalendar.polje === input) kalendar.kal.postavi(p.vrijednost); });
     input.addEventListener('blur', () => { if (kalendar.polje === input) kalendar.zatvori(); potvrdiDatum(); });
@@ -1099,14 +1109,15 @@ function napraviCombo() {
   function smjesti() {
     if (!input?.isConnected) { zatvori(); return; }
     const r = input.getBoundingClientRect();
-    box.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - box.offsetWidth - 8))}px`;
-    box.style.minWidth = `${r.width}px`;
+    box.style.width = `${r.width}px`; // tačno koliko i polje
+    box.style.left = `${r.left}px`;
     const ispod = window.innerHeight - r.bottom;
     box.style.top = `${ispod < box.offsetHeight + 8 && r.top > box.offsetHeight + 8 ? r.top - box.offsetHeight - 4 : r.bottom + 4}px`;
   }
-  function zatvori() { box.hidden = true; input = null; }
+  function zatvori() { box.hidden = true; input?.classList.remove('is-otvoren'); input = null; }
   function izaberi(i) { const s = stavke[i]; const fn = naIzbor; zatvori(); if (s) fn?.(s); }
   function prikazi(inp, lista, fn) {
+    if (input !== inp) input?.classList.remove('is-otvoren');
     input = inp;
     naIzbor = fn;
     stavke = lista.slice(0, 60);
@@ -1114,6 +1125,7 @@ function napraviCombo() {
     if (!stavke.length) { zatvori(); return; }
     ul.innerHTML = stavke.map((s, i) => `<li role="option" data-i="${i}">${h(s.tekst)}${s.opis ? ` <small>${h(s.opis)}</small>` : ''}</li>`).join('');
     box.hidden = false;
+    inp.classList.add('is-otvoren');
     smjesti();
   }
   function tipka(e) {
