@@ -88,17 +88,34 @@ export function htmlFakture(f, p, visina) {
   return listovi.map((d) => list(d.join(''), p)).join('');
 }
 
-// Štampa samo fakture (klasa djeluje samo na papiru, ekran ostaje isti). Ime PDF-a je broj fakture.
-export async function stampaj(f, p) {
-  let el = document.querySelector('[data-stampa]');
-  if (!el) { el = document.createElement('div'); el.className = 'stampa'; el.dataset.stampa = ''; document.body.append(el); }
+// Telefoni nemaju Cambriju, a zamjenski font zna biti širi: tada se slova smanje taman toliko da sve ostane na svom mjestu.
+const UZORAK = 'Broj fiskalnog računa: Ukupan iznos bez PDV: 0123456789';
+const SIRINA_CAMBRIA = 2502.6; // širina uzorka u Cambriji od 100px
+function uskladiFont(porodica = 'Cambria, Caladea, "Times New Roman", serif') {
+  const c = document.createElement('canvas').getContext('2d');
+  c.font = `100px ${porodica}`;
+  const k = SIRINA_CAMBRIA / c.measureText(UZORAK).width;
+  document.documentElement.style.setProperty('--fp-k', k < 0.995 ? k.toFixed(3) : '1');
+}
+
+// Gotovi A4 listovi, isti na ekranu (dugme s lupom u listi) i na papiru.
+export function listoviFakture(f, p) {
+  uskladiFont();
   const mjera = document.createElement('div');
   mjera.className = 'stampa-mjera fp';
   mjera.style.width = inc(LIST.w);
   document.body.append(mjera);
-  // Margine lista su nula samo dok se štampa faktura: obrazac ima svoje, a preglednik ne dodaje adresu i datum.
-  el.innerHTML = `<style>@page { size: A4 portrait; margin: 0; }</style>${htmlFakture(f, p, (html) => { mjera.innerHTML = html; return mjera.getBoundingClientRect().height * 15; })}`;
+  const html = htmlFakture(f, p, (dio) => { mjera.innerHTML = dio; return mjera.getBoundingClientRect().height * 15; });
   mjera.remove();
+  return html;
+}
+
+// Štampa samo fakture (klasa djeluje samo na papiru, ekran ostaje isti). Ime PDF-a je broj fakture.
+export async function stampaj(f, p) {
+  let el = document.querySelector('[data-stampa]');
+  if (!el) { el = document.createElement('div'); el.className = 'stampa'; el.dataset.stampa = ''; document.body.append(el); }
+  // Margine lista su nula samo dok se štampa faktura: obrazac ima svoje, a preglednik ne dodaje adresu i datum.
+  el.innerHTML = `<style>@page { size: A4 portrait; margin: 0; }</style>${listoviFakture(f, p)}`;
   const prije = document.title;
   document.title = `Faktura ${oznaka(f).replace('/', '-')}`;
   document.documentElement.classList.add('stampa-faktura');

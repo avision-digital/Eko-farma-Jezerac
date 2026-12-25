@@ -47,6 +47,8 @@ Dugme **Admin** u podnožju svih stranica vodi na `/admin/` (isto: `ekofarmajeze
 - ispod naslova svake kolone je padajući filter: datum (brzi izbor perioda, od-do upisom ili klikom u kalendaru), tekst (kvačice na vrijednostima ili pretraga, radi i `*` i `?` kao u Accessu), brojevi (veće od 0, jednako 0, manje od 0, od-do)
 - zbirovi prikazanih stavki su u karticama u jednom redu ispod tabele (na mobitelu se traka skrola vodoravno); uz uključen filter tu su i **Analitika za ovo** i **Poništi filtere**
 - na listi faktura je zbir (broj faktura, broj fiskalizovanih i iznos za prikazani izbor) stalno na dnu ekrana, a fakture se skrolaju iznad njega
+- dugme s lupom na kraju svakog reda u listi faktura otvara dokument, isti kakav izlazi na papir, s dugmetom **Štampaj** (kao u Accessu)
+- dugme s olovkom je Accessov "Ispravak fakture": pita, pa otključa i fakturu s fiskalnim brojem; klik na ostatak reda fakturu samo otvara. Ako se ispravkom promijeni iznos, faktura to pokaže, a reklamirani račun ne ide na kasu dok se stavke ne vrate
 - štampana faktura je ista kao izvještaj **Faktura_bez_pdv** iz Accessa (`admin/js/faktura-stampa.js`, pozadina `admin/img/faktura-obrazac.png`): logo, telefon, banka i ID broj su dio pozadine; dok nema fiskalnog broja piše "Predračun broj", kao u Accessu
 - na kasu se šalje kao iz Accessa: datoteka `.xml` u `C:\tremol\in`, odgovor iz `C:\tremol\ok` (`admin/js/tring.js`). Chrome za svaku `.xml` pita da li je sačuvati; to se ne može isključiti na stranici, a na "ne" račun se ne šalje
 - na mobitelu: gore logo, Admin i Odjava, red ispod tabovi Finansije, Fakture, Pregled i Kopija

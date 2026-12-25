@@ -3,14 +3,15 @@
  * lista faktura, faktura (kupac, stavke, napomena, štampa, Kopiraj), kupci, artikli,
  * kasa (fiskalni račun, Zaključi kasu, Mjesečni izvještaj, Unos gotovine) i postavke (podnožje, tekstovi, prvi broj).
  *
- * Faktura se sprema sama, malo poslije svake izmjene. Fiskalizovana faktura se više ne mijenja.
+ * Faktura se sprema sama, malo poslije svake izmjene. Fiskalizovana faktura je zaključana,
+ * a otključava je olovka u listi (Ispravak fakture, kao u Accessu).
  */
 import { escapeHtml as h, km, prikaziDatum, unesiDatum, danasIso, unesiBroj, cijeli } from './format.js';
 import { KalendarPolje } from './kalendar.js';
 import { pratiSkrol } from './ui.js';
 import { noviId, mjesecOd } from './podaci.js';
 import { r2, obracun, ukupno, oznaka, PLACANJE, ZADANE_POSTAVKE, prazanKupac, praznaStavka, praznaStavkaJe, novaFaktura, jePredracun } from './faktura.js';
-import { stampaj } from './faktura-stampa.js';
+import { stampaj, listoviFakture } from './faktura-stampa.js';
 import {
   GreskaKase, NepoznatIshod, KOMANDE, ZADANA_ADRESA, napraviKasu, cijenaKase, faliKupcu,
   noviBrojZahtjeva, ispravanKupac, folderPodrzan, izaberiFolder,
@@ -35,7 +36,7 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
   const S = {
     ucitano: false, fakture: [], kupci: {}, artikli: {}, postavke: {},
     pogled: 'lista', q: '', godina: String(new Date().getFullYear()), samo: 'sve', kq: '', aq: '',
-    f: null, fNova: false, fDirana: false, fMjesec: null, timer: 0, spremanje: Promise.resolve(),
+    f: null, fNova: false, fDirana: false, fMjesec: null, fKupac: null, ispravka: false, timer: 0, spremanje: Promise.resolve(),
   };
   const P = () => ({ ...ZADANE_POSTAVKE, ...S.postavke });
   const kasaLokalno = () => citajLokalno(KASA_KLJUC, {});
@@ -55,13 +56,15 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
       <div data-v></div>
     </div>
     <div class="zbirovi fak-dno" data-dno role="group" aria-label="Zbir prikazanih faktura" hidden><div class="skrol-okvir zb-okvir"><div class="zb-traka"></div></div></div>
-    <dialog class="dialog fak-dialog" data-fd></dialog>`;
+    <dialog class="dialog fak-dialog" data-fd></dialog>
+    <dialog class="dialog dok" data-dok-prozor aria-label="Dokument"></dialog>`;
   pratiSkrol(el.querySelector('.fak-nav-okvir'), el.querySelector('.fak-nav'));
   const V = el.querySelector('[data-v]');
   const dno = el.querySelector('[data-dno]');
   const dnoTraka = dno.querySelector('.zb-traka');
   const dnoSjene = pratiSkrol(dno.firstElementChild, dnoTraka);
   const dlg = el.querySelector('[data-fd]');
+  const dok = el.querySelector('[data-dok-prozor]');
   el.querySelectorAll('[data-pogled]').forEach((b) => b.addEventListener('click', () => idi(b.dataset.pogled)));
 
   /* ---------- Učitavanje i navigacija ---------- */
@@ -171,15 +174,77 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
       return;
     }
     box.innerHTML = `
-      <table class="table fak-tabela">
-        <thead><tr><th>Broj</th><th class="fak-k-dat">Datum</th><th>Kupac</th><th class="fak-k-pl">Plaćanje</th><th>Fiskalni</th><th class="num">Iznos</th></tr></thead>
-        <tbody>${lista.map((f) => `<tr tabindex="0" data-id="${h(f.id)}"${f.reklamirani ? ' class="is-rek"' : ''}><td><b>${h(oznaka(f))}</b><small class="fak-mob-dat">${prikaziDatum(f.datum)}</small></td><td class="fak-k-dat">${prikaziDatum(f.datum)}</td><td class="fak-k-kupac">${h(f.kupac?.naziv) || '<span class="sivo">bez kupca</span>'}</td><td class="fak-k-pl">${h(f.placanje)}</td><td>${stanjeFakture(f)}</td><td class="num">${km(f.iznos)}</td></tr>`).join('')}</tbody>
+      <table class="table fak-tabela fak-spisak">
+        <thead><tr><th class="fak-k-broj">Broj</th><th class="fak-k-dat">Datum</th><th class="fak-k-kupac">Kupac</th><th class="fak-k-pl">Plaćanje</th><th class="fak-k-fis">Fiskalni</th><th class="num">Iznos</th><th class="fak-k-dok" aria-label="Dokument i ispravka"></th></tr></thead>
+        <tbody>${lista.map((f) => `<tr tabindex="0" data-id="${h(f.id)}"${f.reklamirani ? ' class="is-rek"' : ''}><td class="fak-k-broj"><b>${h(oznaka(f))}</b><small class="fak-mob-dat">${prikaziDatum(f.datum)}</small></td><td class="fak-k-dat">${prikaziDatum(f.datum)}</td><td class="fak-k-kupac">${h(f.kupac?.naziv) || '<span class="sivo">bez kupca</span>'}</td><td class="fak-k-pl">${h(f.placanje)}</td><td class="fak-k-fis">${stanjeFakture(f)}</td><td class="num">${km(f.iznos)}</td><td class="fak-k-dok"><div><button class="dok-btn" type="button" data-dok title="Pogledaj dokument" aria-label="Pogledaj dokument ${h(oznaka(f))}"></button><button class="dok-btn is-olovka" type="button" data-ispravi title="Ispravi fakturu" aria-label="Ispravi fakturu ${h(oznaka(f))}"></button></div></td></tr>`).join('')}</tbody>
       </table>`;
     box.querySelectorAll('tr[data-id]').forEach((tr) => {
-      const otvoriRed = () => otvoriFakturu(S.fakture.find((f) => f.id === tr.dataset.id));
-      tr.addEventListener('click', otvoriRed);
-      tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') otvoriRed(); });
+      const faktura = () => S.fakture.find((f) => f.id === tr.dataset.id);
+      tr.addEventListener('click', (e) => {
+        if (e.target.closest('[data-dok]')) pogledajDokument(faktura());
+        else if (e.target.closest('[data-ispravi]')) ispraviFakturu(faktura());
+        else if (!e.target.closest('.fak-k-dok')) otvoriFakturu(faktura()); // promašaj pored dugmeta ne otvara ništa
+      });
+      tr.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target === tr) otvoriFakturu(faktura()); });
     });
+  }
+
+  /* ---------- Dokument (lupa u listi, kao u Accessu) ---------- */
+
+  // Isti listovi koji idu na štampač, samo za gledanje: ništa se ne sprema i ne mijenja.
+  function pogledajDokument(f) {
+    if (!f) return;
+    const d = ocisti(f);
+    if (!d.stavke?.length) d.stavke = [praznaStavka()];
+    dok.innerHTML = `
+      <div class="dok-glava">
+        <div class="dok-ime"><h2>${jePredracun(d) ? 'Predračun' : 'Faktura'} ${h(oznaka(d))}</h2><p>${d.reklamirani ? stanjeFakture(d) : ''}${h(d.kupac?.naziv) || 'bez kupca'}</p></div>
+        <button class="icon-btn dok-zum" type="button" data-dok-zum aria-pressed="false" hidden></button>
+        <button class="btn btn-orange" type="button" data-dok-stampa>Štampaj</button>
+        <button class="icon-btn icon-btn-x" type="button" data-dok-x aria-label="Zatvori" title="Zatvori">×</button>
+      </div>
+      <div class="dok-okvir" tabindex="0" role="document" data-dok-okvir><div class="dok-mjesto"><div class="dok-listovi">${listoviFakture(d, P())}</div></div></div>`;
+    dok.showModal();
+    const okvir = dok.querySelector('[data-dok-okvir]');
+    const mjesto = okvir.firstElementChild;
+    const listovi = mjesto.firstElementChild;
+    const zum = dok.querySelector('[data-dok-zum]');
+    let uvecano = false;
+    // Na uskom ekranu cijeli list stane po širini, a dodir ga uveća na pravu veličinu i nazad.
+    const razmjer = () => {
+      const s = getComputedStyle(okvir);
+      const stane = Math.min(1, (okvir.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight)) / listovi.offsetWidth);
+      const r = uvecano ? 1 : stane;
+      zum.hidden = stane >= 0.95;
+      zum.setAttribute('aria-pressed', String(uvecano));
+      zum.setAttribute('aria-label', uvecano ? 'Umanji' : 'Uvećaj');
+      okvir.classList.toggle('is-zum', !zum.hidden);
+      okvir.classList.toggle('is-uvecan', uvecano && !zum.hidden);
+      listovi.style.transform = r === 1 ? '' : `scale(${r})`;
+      mjesto.style.width = `${listovi.offsetWidth * r}px`;
+      mjesto.style.height = `${listovi.offsetHeight * r}px`;
+    };
+    const uvecaj = (x, y) => {
+      if (zum.hidden) return;
+      const prije = mjesto.getBoundingClientRect();
+      const [dx, dy] = [(x - prije.left) / prije.width, (y - prije.top) / prije.height];
+      uvecano = !uvecano;
+      razmjer();
+      const sad = mjesto.getBoundingClientRect(); // mjesto koje je dodirnuto ostaje pod prstom
+      okvir.scrollBy({ left: sad.left + dx * sad.width - x, top: sad.top + dy * sad.height - y, behavior: 'instant' });
+    };
+    const stampa = () => stampaj(d, P());
+    const mjera = new ResizeObserver(razmjer);
+    mjera.observe(okvir);
+    razmjer();
+    mjesto.addEventListener('click', (e) => { if (String(getSelection())) return; uvecaj(e.clientX, e.clientY); });
+    zum.addEventListener('click', () => { const b = okvir.getBoundingClientRect(); uvecaj(b.left + b.width / 2, b.top + 40); });
+    dok.querySelector('[data-dok-stampa]').addEventListener('click', stampa);
+    dok.querySelector('[data-dok-x]').addEventListener('click', () => dok.close());
+    dok.onclick = (e) => { if (e.target === dok) dok.close(); }; // klik pored dokumenta
+    dok.onkeydown = (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') { e.preventDefault(); stampa(); } };
+    dok.onclose = () => { mjera.disconnect(); dok.innerHTML = ''; };
+    okvir.focus({ preventScroll: true }); // strelice i Page Down odmah skrolaju dokument
   }
 
   /* ---------- Faktura ---------- */
@@ -197,15 +262,21 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
     S.fDirana = !!osnova;
     S.fNova = !osnova; // kopija se sprema odmah, prazna nova tek kad se nešto upiše
     S.fMjesec = null;
+    S.fKupac = null;
+    S.ispravka = false;
     S.pogled = 'faktura';
     crtaj();
     window.scrollTo(0, 0);
     if (osnova) spremiOdmah();
   }
 
-  function otvoriFakturu(f) {
+  function otvoriFakturu(f, ispravka = false) {
     if (!f) return;
     S.f = ocisti(f);
+    S.ispravka = ispravka;
+    S.fKupac = JSON.stringify(S.f.kupac);
+    // Iznos prije prve ispravke je iznos na fiskalnom računu; upiše se tek ako se nešto promijeni.
+    if (ispravka && S.f.fiskalni) S.f.ispravka ||= { iznos: ukupno(S.f.stavke || []), od: sada() };
     S.fDirana = false; // samo pregledana faktura se ne sprema ponovo i ne mijenja spisak kupaca
     S.fNova = false;
     S.fMjesec = mjesecOd(f.datum);
@@ -214,6 +285,17 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
     crtaj();
     window.scrollTo(0, 0);
   }
+
+  // Olovka u listi, kao "Ispravak fakture" u Accessu: pita, pa otključa i fakturu koja već ima fiskalni broj.
+  async function ispraviFakturu(f) {
+    if (!f) return;
+    if (!zakljucana(f) || f.nalog) { otvoriFakturu(f); return; } // otključana se odmah otvara, a dok se čeka kasa ispravke nema
+    const tekst = f.fiskalni ? ` Fiskalni račun br. ${f.fiskalni.broj} je već odštampan i ne mijenja se.` : '';
+    if (await potvrdi('Ispravak fakture', `Ispravak ${jePredracun(f) ? 'predračuna' : 'fakture'} broj ${oznaka(f)}?${tekst}`, 'Ispravi')) otvoriFakturu(f, true);
+  }
+
+  // Fiskalizovana faktura kojoj je ispravkom promijenjen iznos više nije ista kao račun iz kase.
+  const drugiIznos = (f) => !!(f.fiskalni && f.ispravka && ukupno(f.stavke) !== f.ispravka.iznos);
 
   const zakljucana = (f) => !!(f.fiskalni || f.reklamirani || f.nalog || jePredracun(f));
 
@@ -229,6 +311,7 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
           </div>
           <p class="fak-stanje" data-stanje></p>
         </div>
+        <p class="fak-ispravka" data-ispravka hidden>Faktura je otključana za ispravku. Izmjene se spremaju same, a kad izađete, opet se zaključa.</p>
         <fieldset class="fak-fs" data-uredi>
           <div class="fak-mreza">
             <section class="card fak-osnovno">
@@ -256,6 +339,7 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
               <button class="btn btn-ghost" type="button" data-dodaj><span class="plus" aria-hidden="true"></span>Dodaj stavku</button>
               <div class="st-ukupno"><span>Ukupno</span><b data-ukupno></b></div>
             </div>
+            <p class="field-greska st-greska" data-iznos-greska></p>
           </section>
           <section class="card fak-napomena">
             <div class="card-glava"><h2><label for="f-nap">Napomena</label></h2>
@@ -353,7 +437,9 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
     const st = V.querySelector('[data-stanje]');
     st.className = 'fak-stanje';
     if (f.reklamirani) { st.classList.add('is-rek'); st.textContent = `Fiskalni račun ${f.fiskalni?.broj ?? ''} je reklamiran${f.reklamirani.broj ? ` (reklamirani račun br. ${f.reklamirani.broj})` : ''}`; } else if (f.fiskalni) { st.classList.add('is-fis'); st.textContent = `Fiskalni račun br. ${f.fiskalni.broj}${f.fiskalni.datum ? `, ${f.fiskalni.datum}` : ''}${f.fiskalni.vrijeme ? ` u ${f.fiskalni.vrijeme}` : ''}`; } else if (f.nalog) { st.classList.add('is-ceka'); st.textContent = 'Račun je poslan na kasu, odgovor nije stigao'; } else st.textContent = jePredracun(f) ? 'Predračun, ne ide na kasu' : 'Nije fiskalizovana';
-    V.querySelector('[data-uredi]').disabled = zakljucana(f);
+    const otkljucana = S.ispravka && !f.nalog;
+    V.querySelector('[data-uredi]').disabled = zakljucana(f) && !otkljucana;
+    V.querySelector('[data-ispravka]').hidden = !otkljucana;
     crtajAkcije();
   }
 
@@ -462,7 +548,12 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
     red.querySelector('[data-o="ukupno"]').textContent = s.cijena || s.kol ? km(o.ukupno) : '';
     osvjeziUkupno();
   }
-  const osvjeziUkupno = () => { V.querySelector('[data-ukupno]').textContent = `${km(ukupno(S.f.stavke))} KM`; };
+  function osvjeziUkupno() {
+    const f = S.f;
+    V.querySelector('[data-ukupno]').textContent = `${km(ukupno(f.stavke))} KM`;
+    const g = V.querySelector('[data-iznos-greska]');
+    g.textContent = drugiIznos(f) ? `Fiskalni račun br. ${f.fiskalni.broj} je izdat za ${km(f.ispravka.iznos)} KM. Za drugi iznos treba reklamirani račun i nova faktura.` : '';
+  }
 
   function ponudiArtikle(inp, i, sve = false) {
     const q = sve ? '' : mala(inp.value);
@@ -512,7 +603,10 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
   }
 
   const AKCIJE = {
-    stampa: async () => { if (!(await spremiOdmah())) return; await spremiKupca(S.f).catch(console.error); stampaj(S.f, P()); },
+    stampa: async () => {
+      if (S.fDirana) { if (!(await spremiOdmah())) return; await spremiKupca(S.f).catch(console.error); } // samo pregledana se ne sprema ponovo
+      stampaj(S.f, P());
+    },
     kopiraj: async () => { if (!(await zatvoriFakturu())) return; novaFakturaOtvori(S.zadnja); status('Kopija fakture je napravljena'); },
     obrisi: async () => {
       const f = S.f;
@@ -599,6 +693,10 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
   async function izdajRacun(b, reklamirani) {
     const f = S.f;
     const stavke = f.stavke.filter((s) => !praznaStavkaJe(s));
+    if (reklamirani && drugiIznos(f)) { // kasa bi vratila iznos sa fakture, a ne onaj s računa
+      await obavijest('Iznos nije isti kao na računu', `Fiskalni račun br. ${f.fiskalni.broj} je izdat za ${km(f.ispravka.iznos)} KM, a faktura je sada na ${km(ukupno(f.stavke))} KM. Olovkom u listi vratite stavke kakve su bile, pa onda napravite reklamirani račun.`);
+      return;
+    }
     try { await kasa.pripremi(); } catch (e) { await obavijest('Kasa nije spremna', e.message); return; }
     if (!reklamirani) {
       const lose = stavke.findIndex((s) => !String(s.opis || '').trim() || !(s.kol > 0) || !(s.cijena > 0));
@@ -710,6 +808,7 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
   const saSpiska = (f) => !!S.kupci[f.kupacId] && mala(S.kupci[f.kupacId].naziv) === mala(f.kupac?.naziv);
 
   async function spremiKupca(f) {
+    if (f === S.f && S.fKupac === JSON.stringify(f.kupac)) return; // kupac nije diran: stara faktura ne vraća staru adresu u spisak
     const k = { ...prazanKupac(), ...f.kupac };
     for (const x of Object.keys(k)) k[x] = String(k[x] ?? '').trim();
     if (!k.naziv) return;
@@ -720,6 +819,7 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
       await pozadina.spremiSifru('kupci', id, k);
       S.kupci[id] = k;
     }
+    if (f === S.f) S.fKupac = JSON.stringify(f.kupac);
     if (f.kupacId !== id) { f.kupacId = id; if (S.f === f) await spremiOdmah(); }
   }
 

@@ -602,12 +602,38 @@ input.input { touch-action: pan-y pinch-zoom; }
 .fak-oznaka.is-rek { background: #f8dccb; color: var(--error); }
 .fak-oznaka.is-ceka { background: #fbe3c6; color: #7a3d00; }
 
+/* Dugme na kraju reda i dokument koji otvara. */
+.fak-tabela .fak-k-dok { width: 86px; padding: 4px 4px 4px 10px; cursor: default; }
+.fak-k-dok > div { display: flex; justify-content: flex-end; gap: 6px; }
+.dok-btn { flex: none; width: 34px; height: 34px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'%3E%3Cpath stroke='%231c4727' fill='%23fff' d='M10 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v2M13 3v5h5'/%3E%3Cg stroke='%23c96a12' stroke-width='2.3'%3E%3Ccircle cx='15.5' cy='15.5' r='3.6' fill='%23fff'/%3E%3Cpath d='m18.3 18.3 3 3'/%3E%3C/g%3E%3C/svg%3E") center / 21px no-repeat; cursor: pointer; }
+.dok-btn.is-olovka { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%231c4727' stroke-width='1.7' stroke-linejoin='round'%3E%3Cpath fill='%23fff' d='m4 20 1.2-4.8 3.6 3.6z'/%3E%3Cpath fill='%23e8862b' d='M5.2 15.2 14.9 5.5l3.6 3.6-9.7 9.7z'/%3E%3Cpath fill='%23c8402a' d='m14.9 5.5 1.7-1.7a1.7 1.7 0 0 1 2.4 0l1.2 1.2a1.7 1.7 0 0 1 0 2.4l-1.7 1.7z'/%3E%3C/svg%3E"); }
+.dok-btn:hover, .dok-btn:focus-visible { border-color: var(--orange); box-shadow: 0 0 0 3px rgb(232 134 43 / .22); outline: 0; }
+html:has(.dok[open]) { overflow: hidden; scrollbar-gutter: stable; }
+.dok { width: min(880px, calc(100vw - 32px)); height: calc(100vh - 32px); height: calc(100dvh - 32px); max-width: none; max-height: none; padding: 0; overflow: hidden; }
+.dok[open] { display: flex; flex-direction: column; }
+.dok-glava { display: flex; align-items: center; gap: 10px; padding: 12px 14px 12px 22px; border-bottom: 1px solid var(--line); }
+.dok-ime { flex: 1; min-width: 0; }
+.dok-ime h2 { font-size: 1.25rem; }
+.dok-ime p { margin-top: 2px; overflow: hidden; font-size: .9rem; text-overflow: ellipsis; white-space: nowrap; }
+.dok-ime .fak-oznaka { margin-right: 8px; }
+.dok-glava .btn { flex: none; min-height: 40px; }
+.dok-glava .icon-btn { flex: none; width: 40px; height: 40px; }
+.dok-zum { background: var(--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231c4727' stroke-linecap='round' stroke-width='2.2'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='m15.5 15.5 5 5M7.8 10.5h5.4M10.5 7.8v5.4'/%3E%3C/svg%3E") center / 21px no-repeat; }
+.dok-zum[aria-pressed="true"] { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231c4727' stroke-linecap='round' stroke-width='2.2'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='m15.5 15.5 5 5M7.8 10.5h5.4'/%3E%3C/svg%3E"); }
+.dok-okvir { flex: 1; min-height: 0; padding: 18px; overflow: auto; overscroll-behavior: contain; background: var(--beige); outline: 0; }
+.dok-okvir.is-zum { cursor: zoom-in; }
+.dok-okvir.is-uvecan { cursor: zoom-out; }
+.dok-mjesto { margin: 0 auto; }
+.dok-listovi { display: grid; gap: 18px; width: 8.268in; transform-origin: 0 0; }
+.dok-listovi .fp { border-radius: 8px; box-shadow: 0 4px 18px rgb(28 71 39 / .18); }
+
 .fak-naslov { display: grid; gap: 6px; }
 .fak-nazad { justify-self: start; }
 .fak-stanje { padding: 6px 14px; border-radius: 999px; background: var(--beige); color: var(--grey); font-weight: 700; }
 .fak-stanje.is-fis { background: var(--mint); color: var(--forest); }
 .fak-stanje.is-rek { background: #f8dccb; color: var(--error); }
 .fak-stanje.is-ceka { background: #fbe3c6; color: #7a3d00; }
+.fak-ispravka { margin-top: 12px; padding: 9px 16px; border-radius: 14px; background: #fbe3c6; color: #7a3d00; font-weight: 600; }
 .fak-fs { min-width: 0; margin: 0; padding: 0; border: 0; }
 .fak-fs:disabled .input { border-color: var(--line); background: #faf7f0; color: var(--ink); opacity: 1; }
 .fak-fs:disabled .st-x, .fak-fs:disabled [data-dodaj], .fak-fs:disabled [data-kupac-novi], .fak-fs:disabled .fak-tekstovi, .fak-fs:disabled .izbor svg { display: none; }
@@ -622,6 +648,7 @@ input.input { touch-action: pan-y pinch-zoom; }
 .fak-broj span { white-space: nowrap; }
 .field-greska { min-height: 0; color: var(--error); font-size: .85rem; font-weight: 600; }
 .field-greska:empty { display: none; }
+.st-greska { margin-top: 10px; text-align: right; }
 .fak-kupac-polja { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0 12px; }
 .fak-kupac-polja .field { grid-column: span 2; margin-top: 10px; }
 .fak-kupac-polja .fk-naziv { grid-column: span 4; }
@@ -732,6 +759,24 @@ input.input { touch-action: pan-y pinch-zoom; }
   .fak-oznaka { white-space: normal; font-size: .74rem; }
   .fak-tabela { font-size: .86rem; }
   .fak-tabela td, .fak-tabela th { padding: 8px 5px; }
+  /* Na mobitelu red ima dva sprata: iznos je iznad dugmadi, a fiskalni broj ispod kupca. */
+  .fak-spisak, .fak-spisak thead, .fak-spisak tbody { display: block; }
+  .fak-spisak tr { display: grid; grid-template-columns: 76px minmax(0, 1fr) 90px; gap: 6px 4px; align-items: center; padding: 8px 0; border-bottom: 1px solid #efe6d4; }
+  .fak-spisak thead tr { padding: 4px 0; border-bottom: 2px solid var(--line); }
+  .fak-spisak tbody tr:last-child { border-bottom: 0; }
+  .fak-spisak td, .fak-spisak th { padding: 0 5px; border: 0; }
+  .fak-spisak .fak-k-broj { grid-area: 1 / 1 / 3 / 2; align-self: start; }
+  .fak-spisak .fak-k-kupac { grid-area: 1 / 2; align-self: start; overflow-wrap: anywhere; }
+  .fak-spisak .fak-k-fis { grid-area: 2 / 2; }
+  .fak-spisak .num { grid-area: 1 / 3; align-self: start; }
+  .fak-spisak .fak-k-dok { grid-area: 2 / 3; width: auto; padding: 0 5px 0 0; }
+  .fak-spisak thead .fak-k-fis, .fak-spisak thead .fak-k-dok { display: none; }
+  .dok-btn { width: 39px; height: 39px; }
+  .dok { width: calc(100vw - 16px); height: calc(100vh - 16px); height: calc(100dvh - 16px); }
+  .dok-glava { gap: 8px; padding: 10px 10px 10px 16px; }
+  .dok-ime h2 { font-size: 1.05rem; }
+  .dok-glava .btn { padding: 6px 16px; }
+  .dok-okvir { padding: 10px; }
   .fak-akcije { margin: 16px -12px 0; padding: 10px 76px 10px 12px; }
   .fak-akcije .btn { min-height: 42px; padding: 6px 16px; }
   .fak-akcije-desno { margin-left: 0; }
@@ -748,7 +793,7 @@ input.input { touch-action: pan-y pinch-zoom; }
   html.stampa-faktura, html.stampa-faktura body { height: auto !important; overflow: visible !important; background: #fff; }
 }
 /* Faktura kao iz Accessa (faktura-stampa.js): mjere polja su u samom HTML-u, ovdje su font, linije i poravnanje. */
-.fp { position: relative; overflow: hidden; background: #fff; color: #000; font: 400 10pt/normal Cambria, Caladea, "Times New Roman", serif; break-after: page; }
+.fp { position: relative; overflow: hidden; background: #fff; color: #000; font: 400 calc(10pt * var(--fp-k, 1))/normal Cambria, Caladea, "Times New Roman", serif; break-after: page; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .fp:last-child { break-after: auto; }
 .fp > img, .fp-sadrzaj, .fp-dno, .fp-glava > div, .fp-kolone > *, .fp-stavka > div:not(.fp-opis), .fp-stavka > i, .fp-ukupno > *, .fp-potpis > * { position: absolute; }
 .fp-sadrzaj { width: 100%; }
@@ -757,7 +802,7 @@ input.input { touch-action: pan-y pinch-zoom; }
 .fp .c { text-align: center; }
 .fp .d { text-align: right; }
 .fp-jedan { white-space: nowrap; }
-.fp-naslov { font-size: 22pt; white-space: nowrap; }
+.fp-naslov { font-size: calc(22pt * var(--fp-k, 1)); white-space: nowrap; }
 .fp-okvir { border: .5pt solid #000; }
 .fp-kupac { border: .5pt solid #000; text-align: center; }
 .fp-kupac b { display: block; overflow-wrap: anywhere; }
