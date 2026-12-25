@@ -9,6 +9,12 @@ export function prikaziDatum(iso) {
   return `${d}.${m}.${y.slice(2)}`;
 }
 
+// Trenutak (ISO) kao 19.12.26 u 14:05
+export function kada(iso) {
+  const d = new Date(iso);
+  return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${String(d.getFullYear()).slice(2)} u ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 // Prihvata 18.12.26, 18.12.2026, 18/12/26, 18-12-2026, 18.12 (tekuća godina) i 18 (tekući mjesec).
 export function unesiDatum(tekst) {
   const t = tekst.trim();

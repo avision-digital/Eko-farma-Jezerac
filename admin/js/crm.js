@@ -1,11 +1,12 @@
-/* CRM: prijava, tabovi Finansije, Fakture i Pregled, status spremanja. */
+/* CRM: prijava, tabovi Finansije, Fakture, Pregled i Kopija, status spremanja. */
 import { podaci, probniNacin } from './podaci.js';
 import { napraviTabelu } from './tabela.js';
 import { napraviPregled } from './pregled.js';
 import { napraviFakture } from './fakture.js';
 import { prijavaGreska } from './prijava.js';
 import { napraviStatus, napraviPotvrdu } from './ui.js';
-import { danaOd, dana, PODSJETI_DANA, folderZaKopiju, spremiKopiju, ucitajZaKopiju, porukaKopije } from './kopija.js';
+import { danaOd, dana, PODSJETI_DANA } from './kopija.js';
+import { napraviKopiju } from './kopija-tab.js';
 import { napraviKalkulator } from './kalkulator.js';
 
 const $ = (s) => document.querySelector(s);
@@ -36,6 +37,7 @@ const tabela = napraviTabelu({
 });
 const pregled = napraviPregled($('[data-pregled]'), () => tabela.redovi());
 const fakture = napraviFakture({ el: $('[data-panel="fakture"]'), pozadina: p, status, potvrdi });
+const kopija = napraviKopiju({ el: $('[data-panel="kopija"]'), pozadina: p, status, potvrdi, poslijeKopije: () => podsjetnik() });
 const kalkulator = napraviKalkulator();
 
 // Visina gornje trake (na mobitelu ima dva reda) za visinu tabele.
@@ -57,6 +59,7 @@ p.pratiPrijavu(async (korisnik) => {
     ucitano = true;
     status('');
     podsjetnik();
+    if (kopija.poslijeVracanja) otvoriTab('kopija');
   } catch (e) {
     console.error(e);
     status('Učitavanje nije uspjelo', true);
@@ -80,9 +83,9 @@ async function otvoriTab(ime) {
   if (ime !== 'fakture') await fakture.napusti();
   document.querySelectorAll('[data-tab]').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.tab === ime)));
   document.querySelectorAll('[data-panel]').forEach((x) => { x.hidden = x.dataset.panel !== ime; });
-  // Na tabu Troškovi stranica se ne skrola (skrola se samo tabela).
+  // Na tabu Finansije stranica se ne skrola (skrola se samo tabela).
   document.documentElement.classList.toggle('u-tabeli', ime === 'troskovi');
-  if (ime === 'pregled') { pregled.crtaj(); window.scrollTo(0, 0); } else if (ime === 'fakture') { fakture.otvori(); window.scrollTo(0, 0); } else tabela.fokus();
+  if (ime === 'pregled') { pregled.crtaj(); window.scrollTo(0, 0); } else if (ime === 'fakture') { fakture.otvori(); window.scrollTo(0, 0); } else if (ime === 'kopija') { kopija.otvori(); window.scrollTo(0, 0); } else tabela.fokus();
 }
 document.querySelectorAll('[data-tab]').forEach((t) => t.addEventListener('click', () => otvoriTab(t.dataset.tab)));
 
@@ -101,23 +104,4 @@ async function podsjetnik() {
       : bezFaktura ? 'U zadnjoj rezervnoj kopiji nema faktura. Preuzmite novu.' : `Zadnja rezervna kopija je od prije ${dana(n)}.`;
   }
 }
-$('[data-podsjetnik-preuzmi]').addEventListener('click', async (e) => {
-  const btn = e.currentTarget;
-  tabela.potvrdiPolje();
-  btn.disabled = true;
-  const cilj = await folderZaKopiju();
-  if (cilj.otkazano) { btn.disabled = false; status('Kopija nije spremljena: folder nije izabran', true); return; }
-  status('Pravim kopiju…');
-  try {
-    const sve = await ucitajZaKopiju(p);
-    const k = await spremiKopiju(sve, cilj.folder);
-    await p.spremiMeta({ zadnjaKopija: k.sada.toISOString(), redova: sve.redovi.length, faktura: sve.fakture.length });
-    status(porukaKopije(k));
-    $('[data-podsjetnik]').hidden = true;
-  } catch (err) {
-    console.error(err);
-    status('Kopija nije napravljena, provjerite internet', true);
-  } finally {
-    btn.disabled = false;
-  }
-});
+$('[data-podsjetnik-preuzmi]').addEventListener('click', (e) => { tabela.potvrdiPolje(); kopija.preuzmi(e.currentTarget); });

@@ -2,7 +2,7 @@
  * Rezervna kopija CRM-a: finansije i fakture (s kupcima, artiklima i postavkama faktura).
  *
  * Firebase na besplatnom planu nema automatskih kopija, pa vlasnik preuzima jednu datoteku sa svim podacima
- * (admin, ili podsjetnik u CRM-u poslije 7 dana). Finansije se iz nje vraćaju tačno kakve su bile, isti redovi
+ * (CRM, tab Kopija, ili podsjetnik u Finansijama poslije 7 dana). Finansije se iz nje vraćaju tačno kakve su bile, isti redovi
  * s istim oznakama. Fakture se vraćaju oprezno (vidi zaVracanje): novije se ne brišu, a fiskalizovana se nikad
  * ne vraća na stanje prije fiskalnog računa. Datoteke napravljene prije faktura (verzija 1) i dalje vrijede.
  * Verzija za Excel je ista tabela kao u CRM-u, da se podaci mogu otvoriti i bez stranice.

@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>CRM | Eko farma "Jezerac"</title>
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png?v=3">
-  <link rel="stylesheet" href="/admin/admin.css?v=16">
+  <link rel="stylesheet" href="/admin/admin.css?v=17">
 </head>
 <body>
   <!-- Prijava -->
@@ -32,6 +32,7 @@
         <button class="tab" role="tab" type="button" aria-selected="true" aria-controls="troskovi" id="tab-troskovi" data-tab="troskovi">Finansije</button>
         <button class="tab" role="tab" type="button" aria-selected="false" aria-controls="fakture" id="tab-fakture" data-tab="fakture">Fakture</button>
         <button class="tab" role="tab" type="button" aria-selected="false" aria-controls="pregled" id="tab-pregled" data-tab="pregled">Pregled</button>
+        <button class="tab" role="tab" type="button" aria-selected="false" aria-controls="kopija" id="tab-kopija" data-tab="kopija">Kopija</button>
       </nav>
       <div class="bar-right">
         <span class="status" role="status" data-status></span>
@@ -54,6 +55,30 @@
     <section id="pregled" role="tabpanel" aria-labelledby="tab-pregled" data-panel="pregled" hidden>
       <div class="pregled" data-pregled></div>
     </section>
+
+    <section id="kopija" role="tabpanel" aria-labelledby="tab-kopija" data-panel="kopija" hidden>
+      <div class="fak">
+        <div class="fak-head"><div><h1>Rezervna kopija</h1><p class="sub">Sve finansije i fakture, s kupcima i artiklima, u jednoj datoteci.</p></div></div>
+        <div class="kopija-karte">
+          <section class="card" aria-labelledby="h-kopija">
+            <h2 id="h-kopija">Preuzimanje</h2>
+            <p class="sub">Preuzmite kopiju bar jednom sedmično i sačuvajte je i van ovog računara (npr. na USB). U njoj su podaci kupaca, pa je ne šaljite drugima.</p>
+            <div class="btn-row">
+              <button class="btn" type="button" data-kopija>Preuzmi kopiju</button>
+              <button class="btn btn-ghost" type="button" data-kopija-excel>Finansije za Excel</button>
+            </div>
+            <p class="sub kopija-stanje" data-kopija-info></p>
+            <p class="sub kopija-folder"><span data-kopija-folder-tekst></span> <button type="button" class="tekst-btn" data-kopija-folder hidden>Izaberi folder</button></p>
+          </section>
+          <section class="card" aria-labelledby="h-vracanje">
+            <h2 id="h-vracanje">Vraćanje iz kopije</h2>
+            <p class="sub">Samo ako su podaci u CRM-u izgubljeni ili greškom obrisani. Finansije se zamijene sadržajem datoteke. Fakture koje nedostaju ili su mijenjane se vrate, a novije i fiskalizovane ostaju. Prije toga se sama spremi kopija trenutnog stanja. Prima i izvoz iz Accessa (<code>scripts/access-izvoz.ps1</code>).</p>
+            <label class="btn btn-ghost file-btn">Vrati iz kopije<input type="file" accept="application/json,.json" data-kopija-vrati hidden></label>
+            <p class="sub kopija-stanje" role="status" data-kopija-vraceno></p>
+          </section>
+        </div>
+      </div>
+    </section>
   </div>
 
   <dialog class="dialog" data-confirm>
@@ -65,6 +90,6 @@
     </div>
   </dialog>
 
-  <script type="module" src="/admin/js/crm.js?v=14"></script>
+  <script type="module" src="/admin/js/crm.js?v=15"></script>
 </body>
 </html>

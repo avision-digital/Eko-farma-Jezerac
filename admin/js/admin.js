@@ -1,5 +1,5 @@
 /*
- * Admin: školjke i cijene, narudžbe, tekstovi, kontakt, politika privatnosti i fotografije stranice, objava i uvoz troškova iz Accessa.
+ * Admin: školjke i cijene, narudžbe, tekstovi, kontakt, politika privatnosti i fotografije stranice i objava.
  *
  * Sve se sprema samo (Firestore: sadrzaj/stranica i fotografije/{mjesto}). Stranica se mijenja tek
  * dugmetom "Objavi": ono pokrene novu izgradnju na Vercelu, koja pročita sadržaj i upiše ga u HTML.
@@ -10,8 +10,7 @@ import { prijavaGreska } from './prijava.js';
 import { napraviStatus, napraviPotvrdu } from './ui.js';
 import { pripremiSliku } from './slike.js';
 import { napraviPolitiku, politikaSaStranice, politikaPrazna } from './politika.js';
-import { escapeHtml, cijeli, unesiBroj } from './format.js';
-import { preuzmiExcel, procitajKopiju, ucitajZaKopiju, zaVracanje, opisRedova, opisFaktura, danaOd, dana, PODSJETI_DANA, mozeFolder, imeFoldera, izaberiFolder, folderZaKopiju, spremiKopiju, porukaKopije } from './kopija.js';
+import { escapeHtml, kada, unesiBroj } from './format.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -141,7 +140,6 @@ p.pratiPrijavu(async (korisnik) => {
     crtajProizvode();
     crtajFotografije();
     stanjeObjave();
-    prikaziKopiju();
     ucitano = true;
     status('');
   } catch (e) {
@@ -182,13 +180,6 @@ function spremiOdmah() {
   return red;
 }
 window.addEventListener('beforeunload', (e) => { if (naCekanju) { spremiOdmah(); e.preventDefault(); } });
-
-// 19.12.26 u 14:05
-function kada(iso) {
-  const d = new Date(iso);
-  const dd = (n) => String(n).padStart(2, '0');
-  return `${dd(d.getDate())}.${dd(d.getMonth() + 1)}.${String(d.getFullYear()).slice(2)} u ${dd(d.getHours())}:${dd(d.getMinutes())}`;
-}
 
 function stanjeObjave() {
   const el = $('[data-objava-stanje]');
@@ -433,120 +424,5 @@ $('[data-objavi]').addEventListener('click', async (e) => {
     status(`Objava nije uspjela: ${err.message}`, true);
   } finally {
     btn.disabled = false;
-  }
-});
-
-/* ---------- Rezervna kopija CRM-a (finansije i fakture) ---------- */
-
-async function prikaziKopiju() {
-  const el = $('[data-kopija-info]');
-  try {
-    const m = await p.ucitajMeta();
-    const staro = !m.zadnjaKopija || m.faktura === undefined || danaOd(m.zadnjaKopija) >= PODSJETI_DANA;
-    el.textContent = m.zadnjaKopija
-      ? `Zadnja kopija: ${kada(m.zadnjaKopija)}, ${cijeli(m.redova)} redova finansija${m.faktura === undefined ? ', bez faktura' : ` i ${cijeli(m.faktura)} faktura`}${staro ? `, prije ${dana(danaOd(m.zadnjaKopija))}. Preuzmite novu.` : '.'}`
-      : 'Kopija još nije preuzeta.';
-    el.classList.toggle('is-warn', staro);
-  } catch (err) {
-    console.error(err);
-    el.textContent = '';
-  }
-  prikaziFolder();
-}
-
-// Gdje se spremaju kopije: izabrani folder (Chrome i Edge na računaru) ili Preuzimanja.
-async function prikaziFolder() {
-  const tekst = $('[data-kopija-folder-tekst]');
-  const btn = $('[data-kopija-folder]');
-  if (!mozeFolder()) {
-    tekst.textContent = 'Ovaj preglednik sprema kopije u Preuzimanja. Folder se može izabrati u Chrome-u ili Edge-u na računaru.';
-    btn.hidden = true;
-    return;
-  }
-  const ime = await imeFoldera();
-  tekst.innerHTML = ime
-    ? `Kopije se spremaju u folder <b>${escapeHtml(ime)}</b>.`
-    : 'Folder za kopije još nije izabran. Pri prvoj kopiji izaberite folder (npr. na USB-u ili u Google Driveu).';
-  btn.textContent = ime ? 'Promijeni folder' : 'Izaberi folder';
-  btn.hidden = false;
-}
-
-$('[data-kopija-folder]').addEventListener('click', async () => {
-  try {
-    const h = await izaberiFolder();
-    if (h) status(`Kopije će se spremati u folder „${h.name}”`);
-  } catch (err) {
-    console.error(err);
-    status('Folder nije izabran', true);
-  }
-  prikaziFolder();
-});
-
-async function preuzmiIzCrma(btn, ucitaj, prazno, fn) {
-  btn.disabled = true;
-  status('Pravim kopiju…');
-  try {
-    const sve = await ucitaj();
-    if (!sve) { status(prazno, true); return null; }
-    await fn(sve);
-    status('Kopija preuzeta');
-    return sve;
-  } catch (err) {
-    console.error(err);
-    status('Kopija nije napravljena, provjerite internet', true);
-    return null;
-  } finally {
-    btn.disabled = false;
-  }
-}
-
-$('[data-kopija]').addEventListener('click', async (e) => {
-  const btn = e.currentTarget;
-  btn.disabled = true;
-  const cilj = await folderZaKopiju();
-  btn.disabled = false;
-  if (cilj.otkazano) { status('Kopija nije spremljena: folder nije izabran', true); return; }
-  let k;
-  const sve = await preuzmiIzCrma(btn, async () => { const s = await ucitajZaKopiju(p); return s.redovi.length || s.fakture.length ? s : null; }, 'U CRM-u još nema podataka', async (s) => { k = await spremiKopiju(s, cilj.folder); });
-  if (!sve) return;
-  status(porukaKopije(k));
-  await p.spremiMeta({ zadnjaKopija: k.sada.toISOString(), redova: sve.redovi.length, faktura: sve.fakture.length }).catch(console.error);
-  prikaziKopiju();
-});
-$('[data-kopija-excel]').addEventListener('click', (e) => preuzmiIzCrma(e.currentTarget, async () => { const r = await p.ucitajTroskove(); return r.length ? r : null; }, 'U Finansijama nema stavki', preuzmiExcel));
-
-// Vraćanje: datoteka se prvo provjeri, pa potvrda, pa se preuzme kopija trenutnog stanja, pa tek onda upis.
-$('[data-vrati]').addEventListener('change', async (e) => {
-  const inp = e.target;
-  const file = inp.files[0];
-  inp.value = '';
-  if (!file) return;
-  const info = $('[data-vrati-info]');
-  info.textContent = '';
-  let k;
-  try { k = procitajKopiju(await file.text()); } catch (err) { info.textContent = err.message; return; }
-  let trenutno;
-  try { trenutno = await ucitajZaKopiju(p); } catch (err) { console.error(err); info.textContent = 'Podaci iz CRM-a se ne mogu učitati, provjerite internet. Ništa nije promijenjeno.'; return; }
-  const odakle = k.izvor === 'kopija' ? `Kopija od ${kada(k.napravljeno)}` : 'Izvoz iz Accessa';
-  const v = k.fakture ? zaVracanje(k, trenutno) : null;
-  const promjena = v && (v.fakture.length || Object.keys(v.kupci).length || Object.keys(v.artikli).length);
-  const finansije = k.redovi.length ? `Finansije: ${opisRedova(k.redovi)}${trenutno.redovi.length ? ` Zamijeniće ono što je sada u CRM-u: ${opisRedova(trenutno.redovi)}` : ''}` : 'Finansija u kopiji nema, u CRM-u ostaju kakve jesu.';
-  const fakture = !v ? 'Faktura u ovoj datoteci nema, u CRM-u ostaju kakve jesu.'
-    : `Fakture u kopiji: ${opisFaktura(k.fakture)}. ${v.fakture.length ? `Vraća se njih ${cijeli(v.fakture.length)}, jer u CRM-u nedostaju ili su drugačije.` : 'Sve su već u CRM-u.'}${v.novije ? ` Novije (${cijeli(v.novije)}) ostaju.` : ''}${v.zadrzane ? ` Fiskalizovane poslije kopije (${cijeli(v.zadrzane)}) ostaju kakve su.` : ''}`;
-  const imaSta = trenutno.redovi.length || trenutno.fakture.length;
-  if (!(await potvrdi('Vratiti CRM iz kopije?', [`${odakle}.`, finansije, fakture, imaSta && 'Prije toga se sprema kopija trenutnog stanja.'].filter(Boolean).join('\n\n'), 'Vrati'))) return;
-  if (imaSta) await spremiKopiju(trenutno, (await folderZaKopiju({ pitaj: false })).folder, 'crm-prije-vracanja');
-  status('Vraćam…');
-  const vraceno = [];
-  try {
-    if (promjena || (v && Object.keys(v.postavke).length)) { await p.uveziFakture(v); }
-    if (v) vraceno.push(`fakture (${cijeli(v.fakture.length)})`);
-    if (k.redovi.length) { await p.uvezi(k.redovi); vraceno.push(`finansije (${opisRedova(k.redovi).replace(/\.$/, '')})`); }
-    info.textContent = `Vraćeno: ${vraceno.join(' i ')}.`;
-    status('CRM je vraćen iz kopije');
-  } catch (err) {
-    console.error(err);
-    status('Vraćanje nije uspjelo', true);
-    info.textContent = vraceno.length ? `Vraćeno je samo: ${vraceno.join(' i ')}. Ostalo nije promijenjeno, probajte ponovo.` : 'Vraćanje nije uspjelo. Ništa nije promijenjeno, probajte ponovo.';
   }
 });

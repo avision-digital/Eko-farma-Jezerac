@@ -42,11 +42,11 @@ Dugme **Admin** u podnožju svih stranica vodi na `/admin/` (isto: `ekofarmajeze
 
 **CRM** (`admin/crm.html`, dugme u adminu) zamjenjuje Access bazu `financijsko farma bukovica.mdb`, i to samo dio "Troškovi", jer robno poslovanje vlasnik ne koristi:
 
-- tab **Troškovi** je ista tabela kao forma `troskovi` u Accessu: iste kolone i redoslijed, upis direktno u red, novi red na dnu; padajuće liste za opis, vrstu, konto, dobavljača i način isplate dopunjavaju unos kao u Accessu (klik na polje otvori cijelu listu), a klik na datum otvori kalendar (datum se može i upisati)
+- tab **Finansije** je ista tabela kao forma `troskovi` u Accessu: iste kolone i redoslijed, upis direktno u red, novi red na dnu; padajuće liste za opis, vrstu, konto, dobavljača i način isplate dopunjavaju unos kao u Accessu (klik na polje otvori cijelu listu), a klik na datum otvori kalendar (datum se može i upisati)
 - kolona **Vrsta** je polje `pr` iz Accessa: pb i pbd se prikazuju kao Prihod, rb i rbd kao Rashod; stare oznake ostaju u bazi, a kad se vrsta promijeni u CRM-u, upiše se pb ili rb
 - ispod naslova svake kolone je padajući filter: datum (brzi izbor perioda, od-do upisom ili klikom u kalendaru), tekst (kvačice na vrijednostima ili pretraga, radi i `*` i `?` kao u Accessu), brojevi (veće od 0, jednako 0, manje od 0, od-do)
 - zbirovi prikazanih stavki su u karticama u jednom redu ispod tabele (na mobitelu se traka skrola vodoravno); uz uključen filter tu su i **Analitika za ovo** i **Poništi filtere**
-- na mobitelu: gore logo, Admin i Odjava, red ispod tabovi Troškovi i Pregled
+- na mobitelu: gore logo, Admin i Odjava, red ispod tabovi Finansije, Fakture, Pregled i Kopija
 - kretanje kao u tabeli: Tab/Enter sljedeće polje, strelice gore-dole, Esc vraća vrijednost polja; brisanje reda: klik na sivu kolonu lijevo (ili desni klik na red) pa **Obriši red**
 - svaka izmjena se odmah sprema
 - tab **Pregled**: period (dugmad Danas, Ovaj mjesec, Prošli mjesec, Ova godina, Prošla godina, Sve, ili Od / Do upisom ili u kalendaru) i proizvoljno mnogo filtera po bilo kojoj koloni (**+ Dodaj filter**, isti meni kao u tabeli; filteri ostaju zapamćeni na tom uređaju), a za stavke koje prođu filtere: prihodi, rashodi, razlika, nenaplaćeno od kupaca, neplaćeno dobavljačima, prodana jaja ili količina, graf po mjesecima, izvještaj po kontima (isti kao "Pregled troškova" u Accessu), po opisu, način isplate, odakle su plaćeni rashodi, najveći kupci i dobavljači; i za štampu
@@ -60,7 +60,7 @@ Na dan prelaska, na računaru gdje je baza (treba Microsoft Access ili Access Da
 powershell -ExecutionPolicy Bypass -File scripts\access-izvoz.ps1 -Baza "C:\put\do\financijsko farma bukovica.mdb" -Izlaz "$env:USERPROFILE\Desktop\troskovi.json"
 ```
 
-Zatim u adminu, dio **Rezervna kopija CRM-a**, dugme **Vrati iz kopije** i odabrati tu datoteku. Prije upisa admin pokaže broj redova i zbirove, isti kao u podnožju forme u Accessu. Datoteka sadrži podatke kupaca: ne stavljati je u repo i obrisati je nakon uvoza. Prelazak je urađen 19.12.2026 (4.737 redova, do 18.12.26); od tada se troškovi upisuju samo u CRM.
+Zatim u CRM-u, tab **Kopija**, dugme **Vrati iz kopije** i odabrati tu datoteku. Prije upisa CRM pokaže broj redova i zbirove, isti kao u podnožju forme u Accessu. Datoteka sadrži podatke kupaca: ne stavljati je u repo i obrisati je nakon uvoza. Prelazak je urađen 19.12.2026 (4.737 redova, do 18.12.26); od tada se troškovi upisuju samo u CRM.
 
 **Fakture** su u drugoj bazi (`Fakture.mdb`). `scripts/fakture-izvoz.ps1` je pročita, a `scripts/fakture-uvoz.js` pretvori u oblik za CRM i ispiše broj i zbir po godinama:
 
@@ -73,11 +73,11 @@ Upisuje ih `uveziFakture` iz `admin/js/podaci.js` (nema dugmeta, radi se jednom)
 
 ### Rezervna kopija CRM-a
 
-Firebase na besplatnom planu ne pravi automatske kopije, zato (`admin/js/kopija.js`):
+Firebase na besplatnom planu ne pravi automatske kopije, zato u CRM-u postoji tab **Kopija** (`admin/js/kopija-tab.js`, čitanje i provjera datoteke u `admin/js/kopija.js`):
 
-- **Preuzmi kopiju** (admin, ili podsjetnik na vrhu CRM-a kad je zadnja kopija starija od 7 dana ili je napravljena prije faktura) spremi `crm-kopija-<datum>-<vrijeme>.json`: sve finansije, fakture, kupci, artikli i postavke faktura, s brojem i zbirom. U Chromeu i Edgeu na računaru ide u izabrani folder, inače u Preuzimanja. Vrijeme zadnje kopije je u `troskovi/_meta`, pa podsjetnik važi za sve uređaje.
+- **Preuzmi kopiju** (i podsjetnik na vrhu Finansija, kad je zadnja kopija starija od 7 dana ili je napravljena prije faktura) spremi `crm-kopija-<datum>-<vrijeme>.json`: sve finansije, fakture, kupci, artikli i postavke faktura, s brojem i zbirom. U Chromeu i Edgeu na računaru ide u izabrani folder, inače u Preuzimanja. Vrijeme zadnje kopije je u `troskovi/_meta`, pa podsjetnik važi za sve uređaje.
 - **Finansije za Excel**: ista tabela kao u CRM-u (CSV, tačka-zarez, decimalni zarez, UTF-8), s redom Ukupno; otvara se i bez stranice.
-- **Vrati iz kopije**: datoteka se prvo provjeri (svaki red i faktura, isti broj i zbirovi kao kad je napravljena, inače se odbije), pa potvrda, pa se spremi `crm-prije-vracanja-….json`, i tek onda upis. Finansije se zamijene u cijelosti. Kod faktura se upiše samo ono što nedostaje ili je drugačije: novije fakture ostaju, a faktura koja je poslije kopije fiskalizovana se nikad ne vraća na staro, da se ne bi fiskalizovala dvaput. Stare kopije (samo finansije) i izvoz iz Accessa i dalje rade.
+- **Vrati iz kopije**: datoteka se prvo provjeri (svaki red i faktura, isti broj i zbirovi kao kad je napravljena, inače se odbije), pa potvrda, pa se spremi `crm-prije-vracanja-….json`, i tek onda upis. Finansije se zamijene u cijelosti. Kod faktura se upiše samo ono što nedostaje ili je drugačije: novije fakture ostaju, a faktura koja je poslije kopije fiskalizovana se nikad ne vraća na staro, da se ne bi fiskalizovala dvaput. Poslije vraćanja se CRM sam ponovo učita. Stare kopije (samo finansije) i izvoz iz Accessa i dalje rade.
 
 Kopije čuvati i van računara (USB, e-mail). Za automatske dnevne kopije u samom Firebaseu treba plan Blaze (Firestore, Disaster recovery).
 
