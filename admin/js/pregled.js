@@ -4,7 +4,8 @@
  * Sve brojke, graf i tabele računaju se samo za stavke koje prođu period i filtere.
  * Izvještaj po kontima je isti kao "troskovi1" u Accessu. Prihod je vrsta pb/pbd, rashod rb/rbd.
  */
-import { KOLONE, kolona, vrstaOd } from './kolone.js';
+import { KOLONE, kolona, podmireno, vrstaOd } from './kolone.js';
+import { kljucPartnera } from './podmirenje.js';
 import { FilterMeni, prazanFilter, provjera, aktivan, opisFiltera, osvjeziPeriod, periodi } from './filteri.js';
 import { km, kratko, broj, cijeli, escapeHtml, prikaziDatum, unesiDatum } from './format.js';
 import { KalendarPolje } from './kalendar.js';
@@ -17,11 +18,13 @@ const iznos = (r) => (r.cjn ?? 0) * (r.kol ?? 0);
 const vrsta = (r) => vrstaOd(r.pr);
 
 function zbir(redovi) {
-  const z = { iznos: 0, placeno: 0, iz1: 0, iz2: 0, iz3: 0, nije: 0, kol: 0, n: 0 };
+  const z = { iznos: 0, placeno: 0, iz1: 0, iz2: 0, iz3: 0, nije: 0, dug: 0, visak: 0, kol: 0, n: 0 };
   for (const r of redovi) {
     const i = iznos(r);
     z.iznos += i; z.placeno += r.isplata ?? 0; z.iz1 += r.iz1 ?? 0; z.iz2 += r.iz2 ?? 0; z.iz3 += r.iz3 ?? 0;
-    z.nije += i - (r.isplata ?? 0); z.kol += r.kol ?? 0; z.n += 1;
+    // Bez stavki koje je podmirila uplata iz drugog reda (npr. predračun plaćen unaprijed).
+    const nije = podmireno.get(r)?.nije ?? i - (r.isplata ?? 0);
+    z.nije += nije; z.dug += Math.max(0, nije); z.visak += Math.max(0, -nije); z.kol += r.kol ?? 0; z.n += 1;
   }
   return z;
 }
@@ -91,6 +94,16 @@ function tabelaTop(redovi, naslov) {
   const g = grupisi(redovi.filter((r) => r.dob), (r) => r.dob).sort((a, b) => b.iznos - a.iznos).slice(0, 10);
   if (!g.length) return '<p class="sub">Nema podataka.</p>';
   return `<table class="table"><thead><tr><th>${naslov}</th><th class="num">Stavki</th><th class="num">Iznos</th><th class="num">Nije plaćeno</th></tr></thead><tbody>${g.map((x) => red([escapeHtml(x.k), cijeli(x.n), km(x.iznos), km(x.nije)])).join('')}</tbody></table>`;
+}
+
+// Ko koliko duguje i kome je od uplate unaprijed još ostalo.
+function tabelaDugovanja(redovi) {
+  const g = grupisi(redovi, (r) => kljucPartnera(r.dob)).filter((x) => x.dug >= 0.005 || x.visak >= 0.005).sort((a, b) => b.dug - a.dug || b.visak - a.visak);
+  if (!g.length) return '<p class="sub">Niko ne duguje.</p>';
+  const prikaz = g.slice(0, 30);
+  const iznosIli = (n) => (n >= 0.005 ? km(n) : '');
+  const neplacenih = (x) => x.redovi.filter((r) => (podmireno.get(r)?.nije ?? iznos(r) - (r.isplata ?? 0)) >= 0.005).length;
+  return `<table class="table"><thead><tr><th>Kupac</th><th class="num">Stavki</th><th class="num">Duguje</th><th class="num">Unaprijed</th></tr></thead><tbody>${prikaz.map((x) => red([escapeHtml((x.redovi[0].dob || '').trim() || '(bez kupca)'), neplacenih(x) || '', iznosIli(x.dug), iznosIli(x.visak)])).join('')}</tbody><tfoot>${red(['Ukupno:', cijeli(g.reduce((a, x) => a + neplacenih(x), 0)), km(g.reduce((a, x) => a + x.dug, 0)), km(g.reduce((a, x) => a + x.visak, 0))])}</tfoot></table>${g.length > prikaz.length ? `<p class="sub" style="margin-top:8px">Prikazano 30 najvećih od ${cijeli(g.length)} kupaca.</p>` : ''}`;
 }
 
 // Količina s jedinicom mjere; ako su jedinice različite, svaka posebno.
@@ -325,15 +338,16 @@ export function napraviPregled(el, dohvatiRedove) {
         <div class="kpi is-plus"><span>Prihodi</span><b>${km(p.iznos)} KM</b><small>naplaćeno ${km(p.placeno)} KM</small></div>
         <div class="kpi is-minus"><span>Rashodi</span><b>${km(r.iznos)} KM</b><small>plaćeno ${km(r.placeno)} KM</small></div>
         <div class="kpi ${razlika >= 0 ? 'is-plus' : 'is-minus'}"><span>Razlika</span><b>${km(razlika)} KM</b><small>prihodi minus rashodi</small></div>
-        <div class="kpi"><span>Nenaplaćeno od kupaca</span><b>${km(p.nije)} KM</b><small>prihodi koji nisu plaćeni</small></div>
-        <div class="kpi"><span>Neplaćeno dobavljačima</span><b>${km(r.nije)} KM</b><small>rashodi koji nisu plaćeni</small></div>
+        <div class="kpi"><span>Nenaplaćeno od kupaca</span><b>${km(p.dug)} KM</b><small>${p.visak >= 0.005 ? `još ${km(p.visak)} KM plaćeno unaprijed` : 'prihodi koji nisu plaćeni'}</small></div>
+        <div class="kpi"><span>Neplaćeno dobavljačima</span><b>${km(r.dug)} KM</b><small>${r.visak >= 0.005 ? `još ${km(r.visak)} KM plaćeno unaprijed` : 'rashodi koji nisu plaćeni'}</small></div>
         ${jaja.length
     ? `<div class="kpi"><span>Prodana jaja</span><b>${broj(Math.round(skoljki * 10) / 10)} ško</b><small>${komada ? `i ${broj(komada)} pojedinačnih jaja` : 'konto prihod jaja'}</small></div>`
     : (() => { const k = kolicine(redovi); return `<div class="kpi"><span>Količina</span><b>${k[0] || '0'}</b><small>${k.length > 1 ? `i ${k.slice(1, 4).join(', ')}${k.length > 4 ? ' …' : ''}` : `${cijeli(redovi.length)} stavki`}</small></div>`; })()}
       </div>
       <div class="panels">
         <section class="panel panel-wide"><h2>Prihodi i rashodi po mjesecima</h2>${grafMjeseci(redovi)}</section>
-        <section class="panel panel-wide"><h2>Po kontima</h2><p class="sub">Isto kao izvještaj „Pregled troškova” u Accessu.</p>${tabelaKonta(redovi)}</section>
+        ${redovi.some((x) => vrsta(x) === 'p') ? `<section class="panel panel-wide"><h2>Dugovanja kupaca</h2><p class="sub">Uplate unaprijed su odbijene od isporuka istog kupca, od najstarije. „Unaprijed” je ono što je od uplate još ostalo.</p>${tabelaDugovanja(redovi.filter((x) => vrsta(x) === 'p'))}</section>` : ''}
+        <section class="panel panel-wide"><h2>Po kontima</h2><p class="sub">Kao izvještaj „Pregled troškova” u Accessu; uplate unaprijed su odbijene od neplaćenog.</p>${tabelaKonta(redovi)}</section>
         <section class="panel panel-wide"><h2>Po opisu</h2>${tabelaOpis(redovi)}</section>
         <section class="panel"><h2>Način isplate</h2>${(() => {
           const g = grupisi(redovi, (x) => x.nisp).sort((a, b) => b.iznos - a.iznos);

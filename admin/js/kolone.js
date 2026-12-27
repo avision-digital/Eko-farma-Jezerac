@@ -23,6 +23,9 @@ export const VRSTA_OZNAKA = { p: 'pb', r: 'rb' };
 export const JEDINICE = { ško: 'školjka', rn: 'račun', pak: 'paket', kom: 'komad', kg: 'kilogram', m: 'metar' };
 export const nazivJedinice = (v) => JEDINICE[String(v ?? '').trim().toLowerCase()] ?? v;
 
+// Redovi čiji dug podmiruje uplata iz drugog reda, i te uplate (puni ga podmirenje.js): red -> { nije, cijelo, uplata… }.
+export const podmireno = new WeakMap();
+
 export const KOLONE = [
   // w = udio u širini ekrana, min = najmanja širina u px (da stane naslov u jednom redu i sadržaj),
   // mob = najmanja širina na mobitelu (tamo se tabela skrola u stranu, pa tekst može biti širi).
@@ -35,7 +38,7 @@ export const KOLONE = [
   { k: 'cjn', naslov: 'Cijena', w: 70, min: 60, tip: 'broj', prikaz: fiksno },
   { k: 'iznos', naslov: 'Iznos', w: 84, min: 74, tip: 'racun', racun: (r) => mul(r.cjn, r.kol), prikaz: fiksno, zbir: true },
   { k: 'isplata', naslov: 'Plaćeno', w: 84, min: 74, tip: 'broj', prikaz: fiksno, zbir: true },
-  { k: 'nije', naslov: 'Nije plaćeno', w: 92, min: 92, tip: 'racun', racun: (r) => sub(mul(r.cjn, r.kol), r.isplata), prikaz: fiksno, zbir: true },
+  { k: 'nije', naslov: 'Nije plaćeno', w: 92, min: 92, tip: 'racun', racun: (r) => podmireno.get(r)?.nije ?? sub(mul(r.cjn, r.kol), r.isplata), prikaz: fiksno, zbir: true },
   { k: 'tdk', naslov: 'Konto', w: 124, min: 74, mob: 84, tip: 'combo', max: 50 },
   { k: 'dob', naslov: 'Dobavljač', w: 170, min: 84, mob: 96, tip: 'combo', max: 50 },
   { k: 'nisp', naslov: 'Način isplate', w: 100, min: 94, mob: 96, tip: 'combo', max: 50 },
@@ -48,6 +51,7 @@ export const kolona = (k) => KOLONE.find((c) => c.k === k);
 export const vrijednost = (r, c) => (c.racun ? c.racun(r) : r[c.k]);
 export function tekstCelije(r, c) {
   const v = vrijednost(r, c);
+  if (c.k === 'nije' && podmireno.get(r)?.cijelo) return podmireno.get(r).uplata ? 'iskorišteno' : 'podmireno';
   if (c.tip === 'datum') return prikaziDatum(v);
   if (c.prikaz) return c.prikaz(v);
   return v ?? '';

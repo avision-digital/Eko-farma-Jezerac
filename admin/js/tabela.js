@@ -5,7 +5,8 @@
  * kalendar za datum. Svaka izmjena polja odmah se sprema; dugmadi za spremanje nema.
  */
 import { POLJA, noviRed, noviId, mjesecOd } from './podaci.js';
-import { KOLONE, vrijednost, tekstCelije, vrstaOd, vrstaNaziv, VRSTE, VRSTA_OZNAKA } from './kolone.js';
+import { KOLONE, podmireno, vrijednost, tekstCelije, vrstaOd, vrstaNaziv, VRSTE, VRSTA_OZNAKA } from './kolone.js';
+import { rasporedi, objasnjenje, objasnjenjeTekst } from './podmirenje.js';
 import { FilterMeni, prazanFilter, provjera, aktivan, opisFiltera } from './filteri.js';
 import { KalendarPolje } from './kalendar.js';
 import { prikaziDatum, unesiDatum, broj, km, cijeli, unesiBroj, escapeHtml } from './format.js';
@@ -15,6 +16,8 @@ export { KOLONE } from './kolone.js';
 
 const ROW = 30;
 const UREDIVE = KOLONE.map((c, i) => (c.tip === 'racun' ? -1 : i)).filter((i) => i >= 0);
+// Polja od kojih zavisi koja je stavka podmirena uplatom iz drugog reda.
+const ZA_PODMIRENJE = new Set(['datum', 'pr', 'kol', 'cjn', 'isplata', 'dob']);
 const LISTA = (c) => c.tip === 'combo' || c.tip === 'vrsta';
 
 /* ---------- Padajuća lista s dopunjavanjem (combo iz Accessa, AutoExpand) ---------- */
@@ -160,6 +163,13 @@ export function napraviTabelu({ grid, wrap, zbirEl, pozadina, status, potvrdi, n
   redMeni.innerHTML = '<button type="button" data-obrisi><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10.5 11v5.5M13.5 11v5.5"/></svg>Obriši red</button>';
   document.body.append(redMeni);
 
+  // Klik na "podmireno" ili "iskorišteno": od koje uplate, odnosno na koje stavke.
+  const uplataMeni = document.createElement('div');
+  uplataMeni.className = 'meni meni-uplata';
+  uplataMeni.hidden = true;
+  uplataMeni.setAttribute('role', 'status');
+  document.body.append(uplataMeni);
+
   // Obavijest poslije brisanja, s dugmetom Vrati.
   const VRATI_IKONA = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
   const obavijest = document.createElement('div');
@@ -254,11 +264,32 @@ export function napraviTabelu({ grid, wrap, zbirEl, pozadina, status, potvrdi, n
       const klase = ['g-cell'];
       if (c.tip === 'broj' || c.tip === 'racun') klase.push('num');
       if (c.tip === 'racun') klase.push('calc');
+      const veza = c.k === 'nije' && !r.novi && podmireno.has(r);
+      if (veza) klase.push('ima-uplatu');
+      if (veza && vrijednost(r, c) >= 0.005) klase.push('jos-duguje');
       if (c.tip === 'vrsta' && !r.novi) klase.push(`vrsta-${vrstaOd(r.pr) || 'x'}`);
       if (aktivno && aktivno.red === i && aktivno.kol === ci) klase.push('is-active');
-      return `<div class="${klase.join(' ')}" data-c="${ci}" role="gridcell">${r.novi ? '' : escapeHtml(tekstCelije(r, c))}</div>`;
+      return `<div class="${klase.join(' ')}" data-c="${ci}" role="gridcell"${veza ? ` title="${escapeHtml(objasnjenjeTekst(r))}"` : ''}>${r.novi ? '' : escapeHtml(tekstCelije(r, c))}</div>`;
     }).join('');
     return `<div class="${cls.join(' ')}" style="top:${i * ROW}px" data-i="${i}" role="row" aria-rowindex="${i + 1}"><div class="g-cell sel" data-c="-1" title="${r.novi ? 'Novi red' : 'Klik: opcije reda (Obriši red)'}"></div>${celije}</div>`;
+  }
+
+  // Izračunate ćelije vidljivih redova poslije izmjene, bez ponovnog crtanja reda koji se uređuje.
+  function osvjeziRacun() {
+    body.querySelectorAll('.g-row').forEach((el) => {
+      const r = prikaz[Number(el.dataset.i)];
+      if (!r || r.novi) return;
+      KOLONE.forEach((c, ci) => {
+        if (c.tip !== 'racun') return;
+        const celija = el.querySelector(`[data-c="${ci}"]`);
+        celija.textContent = tekstCelije(r, c);
+        if (c.k !== 'nije') return;
+        const veza = podmireno.has(r);
+        celija.classList.toggle('ima-uplatu', veza);
+        celija.classList.toggle('jos-duguje', veza && vrijednost(r, c) >= 0.005);
+        if (veza) celija.title = objasnjenjeTekst(r); else celija.removeAttribute('title');
+      });
+    });
   }
 
   function crtaj() {
@@ -385,6 +416,8 @@ export function napraviTabelu({ grid, wrap, zbirEl, pozadina, status, potvrdi, n
     original = editor.value;
     if (c.tip === 'combo' && v && !liste[c.k].includes(v)) liste[c.k] = [...liste[c.k], v].sort((a, b) => a.localeCompare(b, 'bs'));
     spremi(red);
+    if (ZA_PODMIRENJE.has(c.k)) rasporedi(svi);
+    osvjeziRacun();
     zbirovi();
     return true;
   }
@@ -546,9 +579,25 @@ export function napraviTabelu({ grid, wrap, zbirEl, pozadina, status, potvrdi, n
     redMeni.style.left = `${Math.round(Math.min(x, window.innerWidth - w - 8))}px`;
     redMeni.style.top = `${Math.round(Math.min(y, window.innerHeight - h - 8))}px`;
   }
-  function sakrijRedMeni() { redMeni.hidden = true; }
+  function sakrijRedMeni() { redMeni.hidden = true; uplataMeni.hidden = true; }
 
-  document.addEventListener('mousedown', (e) => { if (!redMeni.hidden && !redMeni.contains(e.target)) sakrijRedMeni(); }, true);
+  function pokaziUplatu(r, celija) {
+    const o = objasnjenje(r);
+    if (!o) return;
+    const redak = ([t, n], klasa = '') => `<p${klasa}><span>${escapeHtml(t)}</span><b>${km(n)} KM</b></p>`;
+    uplataMeni.innerHTML = `<strong>${o.naslov}</strong>${o.redovi.map((x) => redak(x)).join('')}${redak(o.kraj, ' class="kraj"')}`;
+    uplataMeni.hidden = false;
+    const c = celija.getBoundingClientRect();
+    const h = uplataMeni.offsetHeight;
+    uplataMeni.style.left = `${Math.round(Math.max(8, Math.min(c.right - uplataMeni.offsetWidth, window.innerWidth - uplataMeni.offsetWidth - 8)))}px`;
+    uplataMeni.style.top = `${Math.round(c.bottom + 4 + h > window.innerHeight - 8 ? c.top - h - 4 : c.bottom + 4)}px`;
+  }
+
+  document.addEventListener('mousedown', (e) => {
+    if (!redMeni.hidden && !redMeni.contains(e.target)) redMeni.hidden = true;
+    if (!uplataMeni.hidden && !uplataMeni.contains(e.target)) uplataMeni.hidden = true;
+  }, true);
+  document.addEventListener('keydown', () => { uplataMeni.hidden = true; }, true);
   redMeni.addEventListener('click', () => { sakrijRedMeni(); if (selektovan !== null) obrisi(selektovan); });
 
   async function obrisi(i) {
@@ -557,6 +606,7 @@ export function napraviTabelu({ grid, wrap, zbirEl, pozadina, status, potvrdi, n
     const opis = [prikaziDatum(r.datum), r.opis, r.dob].filter(Boolean).join(', ');
     if (!(await potvrdi('Brisanje', `Obrisati ovaj red? ${opis}`))) { grid.focus(); return; }
     svi = svi.filter((x) => x !== r);
+    rasporedi(svi);
     prikaz = prikaz.filter((x) => x !== r);
     body.style.height = `${prikaz.length * ROW}px`;
     selektovan = null;
@@ -593,6 +643,7 @@ export function napraviTabelu({ grid, wrap, zbirEl, pozadina, status, potvrdi, n
     r._mjesec = null;
     r._greska = false;
     svi.push(r);
+    rasporedi(svi);
     if (provjera(Object.values(filteri))(r)) {
       prikaz = prikaz.filter((x) => !x.novi);
       prikaz.push(r);
@@ -639,7 +690,10 @@ export function napraviTabelu({ grid, wrap, zbirEl, pozadina, status, potvrdi, n
       if (oznaciRed(i)) pokaziRedMeni(rc.right + 4, rc.top - 2);
       return;
     }
-    if (KOLONE[ci].tip === 'racun') return;
+    if (KOLONE[ci].tip === 'racun') {
+      if (KOLONE[ci].k === 'nije' && !prikaz[i].novi && potvrdiPolje()) pokaziUplatu(prikaz[i], cell);
+      return;
+    }
     if (!potvrdiPolje()) return;
     aktiviraj(i, ci, { mis: true });
   });
@@ -733,6 +787,7 @@ export function napraviTabelu({ grid, wrap, zbirEl, pozadina, status, potvrdi, n
   return {
     postavi(redovi) {
       svi = redovi.map((r) => ({ ...r, _mjesec: mjesecOd(r.datum) }));
+      rasporedi(svi);
       osvjeziListe();
       primijeniFilter();
     },
