@@ -97,14 +97,21 @@ function tabelaTop(redovi, naslov) {
   return `<table class="table"><thead><tr><th>${naslov}</th><th class="num">Stavki</th><th class="num">Iznos</th><th class="num">Nije plaćeno</th></tr></thead><tbody>${g.map((x) => red([escapeHtml(x.k), cijeli(x.n), km(x.iznos), km(x.dug - x.visak)])).join('')}</tbody></table>`;
 }
 
-// Ko koliko duguje i kome je od uplate unaprijed još ostalo.
-function tabelaDugovanja(redovi) {
-  const g = grupisi(redovi, (r) => kljucPartnera(r.dob)).filter((x) => x.dug >= 0.005 || x.visak >= 0.005).sort((a, b) => b.dug - a.dug || b.visak - a.visak);
-  if (!g.length) return '<p class="sub">Niko ne duguje.</p>';
-  const prikaz = g.slice(0, 30);
+// Ko koliko duguje (kupci) ili kome dugujemo (dobavljači), i koliko je od uplate unaprijed još ostalo.
+const DUGOVANJA = {
+  p: { naslov: 'Dugovanja kupaca', opis: 'Uplate unaprijed su odbijene od isporuka istog kupca, od najstarije. „Unaprijed” je ono što je od uplate još ostalo.', ko: 'Kupac', dug: 'Duguje', prazno: '(bez kupca)', nema: 'Niko ne duguje.' },
+  r: { naslov: 'Dugovanja prema dobavljačima', opis: 'Uplate su odbijene od računa istog dobavljača, od najstarijeg. „Unaprijed” je ono što je plaćeno više od računa.', ko: 'Dobavljač', dug: 'Dugujemo', prazno: '(bez dobavljača)', nema: 'Sve je plaćeno.' },
+};
+function panelDugovanja(svi, v) {
+  const redovi = svi.filter((r) => vrsta(r) === v);
+  if (!redovi.length) return '';
+  const t = DUGOVANJA[v];
+  const otvorenih = (x) => x.redovi.filter((r) => otvoreno(r) >= 0.005).length;
   const iznosIli = (n) => (n >= 0.005 ? km(n) : '');
-  const neplacenih = (x) => x.redovi.filter((r) => otvoreno(r) >= 0.005).length;
-  return `<table class="table"><thead><tr><th>Kupac</th><th class="num">Stavki</th><th class="num">Duguje</th><th class="num">Unaprijed</th></tr></thead><tbody>${prikaz.map((x) => red([escapeHtml((x.redovi[0].dob || '').trim() || '(bez kupca)'), neplacenih(x) || '', iznosIli(x.dug), iznosIli(x.visak)])).join('')}</tbody><tfoot>${red(['Ukupno:', cijeli(g.reduce((a, x) => a + neplacenih(x), 0)), km(g.reduce((a, x) => a + x.dug, 0)), km(g.reduce((a, x) => a + x.visak, 0))])}</tfoot></table>${g.length > prikaz.length ? `<p class="sub" style="margin-top:8px">Prikazano 30 najvećih od ${cijeli(g.length)} kupaca.</p>` : ''}`;
+  const suma = (l, f) => l.reduce((a, x) => a + f(x), 0);
+  const g = grupisi(redovi, (r) => kljucPartnera(r.dob)).filter((x) => x.dug >= 0.005 || x.visak >= 0.005).sort((a, b) => b.dug - a.dug || b.visak - a.visak);
+  const tabela = g.length ? `<table class="table"><thead><tr><th>${t.ko}</th><th class="num">Stavki</th><th class="num">${t.dug}</th><th class="num">Unaprijed</th></tr></thead><tbody>${g.map((x) => red([escapeHtml((x.redovi[0].dob || '').trim() || t.prazno), otvorenih(x) || '', iznosIli(x.dug), iznosIli(x.visak)])).join('')}</tbody><tfoot>${red(['Ukupno:', cijeli(suma(g, otvorenih)), km(suma(g, (x) => x.dug)), km(suma(g, (x) => x.visak))])}</tfoot></table>` : `<p class="sub">${t.nema}</p>`;
+  return `<section class="panel panel-wide"><h2>${t.naslov}</h2><p class="sub">${t.opis}</p>${tabela}</section>`;
 }
 
 // Količina s jedinicom mjere; ako su jedinice različite, svaka posebno.
@@ -347,7 +354,8 @@ export function napraviPregled(el, dohvatiRedove) {
       </div>
       <div class="panels">
         <section class="panel panel-wide"><h2>Prihodi i rashodi po mjesecima</h2>${grafMjeseci(redovi)}</section>
-        ${redovi.some((x) => vrsta(x) === 'p') ? `<section class="panel panel-wide"><h2>Dugovanja kupaca</h2><p class="sub">Uplate unaprijed su odbijene od isporuka istog kupca, od najstarije. „Unaprijed” je ono što je od uplate još ostalo.</p>${tabelaDugovanja(redovi.filter((x) => vrsta(x) === 'p'))}</section>` : ''}
+        ${panelDugovanja(redovi, 'p')}
+        ${panelDugovanja(redovi, 'r')}
         <section class="panel panel-wide"><h2>Po kontima</h2><p class="sub">Isto kao izvještaj „Pregled troškova” u Accessu.</p>${tabelaKonta(redovi)}</section>
         <section class="panel panel-wide"><h2>Po opisu</h2>${tabelaOpis(redovi)}</section>
         <section class="panel"><h2>Način isplate</h2>${(() => {
