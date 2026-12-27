@@ -6,7 +6,7 @@
  * Faktura se sprema sama, malo poslije svake izmjene. Fiskalizovana faktura je zaključana,
  * a otključava je olovka u listi (Ispravak fakture, kao u Accessu).
  */
-import { escapeHtml as h, km, prikaziDatum, unesiDatum, danasIso, unesiBroj, cijeli } from './format.js';
+import { escapeHtml as h, km, prikaziDatum, unesiDatum, danasIso, unesiBroj, cijeli, cijena } from './format.js';
 import { KalendarPolje } from './kalendar.js';
 import { pratiSkrol } from './ui.js';
 import { noviId, mjesecOd } from './podaci.js';
@@ -25,7 +25,7 @@ const KASA_KLJUC = 'crm-kasa';
 const DNEVNIK_KLJUC = 'crm-kasa-dnevnik';
 const sada = () => new Date().toISOString();
 const pad = (n) => String(n).padStart(2, '0');
-const unosBroja = (n, dec = 0) => (n === null || n === undefined || n === '' ? '' : (dec ? Number(n).toFixed(dec) : String(Math.round(n * 1000) / 1000)).replace('.', ','));
+const unosBroja = (n) => (n === null || n === undefined || n === '' ? '' : String(Math.round(n * 1000) / 1000).replace('.', ','));
 const mala = (s) => String(s || '').trim().toLocaleLowerCase('bs');
 const ocisti = (o) => JSON.parse(JSON.stringify(o));
 // 1 faktura, 2 fakture, 5 faktura, 21 faktura, 22 fakture
@@ -490,7 +490,7 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
         <label class="st-p st-opis"><span>Opis, stavka ${i + 1}</span><input class="input" autocomplete="off" data-s="opis" value="${h(s.opis)}"></label>
         <label class="st-p st-jm"><span>J.m.</span><input class="input" autocomplete="off" data-s="jm" value="${h(s.jm)}"></label>
         <label class="st-p st-kol"><span>Količina</span><input class="input num" inputmode="decimal" autocomplete="off" data-s="kol" value="${unosBroja(s.kol)}"></label>
-        <label class="st-p st-cij"><span>Cijena</span><input class="input num" inputmode="decimal" autocomplete="off" data-s="cijena" value="${unosBroja(s.cijena, 2)}"></label>
+        <label class="st-p st-cij"><span>Cijena</span><input class="input num" inputmode="decimal" autocomplete="off" data-s="cijena" value="${cijena(s.cijena)}"></label>
         <output class="st-izn" data-o="iznos"></output>
         <label class="st-p st-rab"><span>Rabat %</span><input class="input num" inputmode="decimal" autocomplete="off" data-s="rabat" value="${s.rabat ? unosBroja(s.rabat) : ''}"></label>
         <output class="st-uk" data-o="ukupno"></output>
@@ -522,7 +522,7 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
         if (k === 'kol' || k === 'cijena' || k === 'rabat') {
           inp.addEventListener('blur', () => {
             const s = f.stavke[i];
-            if (!inp.classList.contains('is-error')) inp.value = k === 'rabat' ? (s.rabat ? unosBroja(s.rabat) : '') : unosBroja(s[k], k === 'cijena' ? 2 : 0);
+            if (!inp.classList.contains('is-error')) inp.value = k === 'rabat' ? (s.rabat ? unosBroja(s.rabat) : '') : (k === 'cijena' ? cijena : unosBroja)(s[k]);
           });
         }
         inp.addEventListener('keydown', (e) => {
@@ -560,7 +560,7 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
     const lista = Object.entries(S.artikli)
       .filter(([, a]) => !q || mala(a.naziv).includes(q) || String(a.sifra).startsWith(q))
       .sort(([, a], [, b]) => mala(a.naziv).localeCompare(mala(b.naziv), 'bs'))
-      .map(([id, a]) => ({ id, tekst: a.naziv, opis: `${a.jm ? `${a.jm}, ` : ''}${km(a.cijena)} KM` }));
+      .map(([id, a]) => ({ id, tekst: a.naziv, opis: `${a.jm ? `${a.jm}, ` : ''}${cijena(a.cijena || 0, true)} KM` }));
     if (lista.length === 1 && mala(lista[0].tekst) === q) { combo.zatvori(); return; }
     combo.prikazi(inp, lista, (x) => {
       const a = S.artikli[x.id];
@@ -571,7 +571,7 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
       red.querySelector('[data-s="opis"]').value = s.opis;
       red.querySelector('[data-s="jm"]').value = s.jm;
       red.querySelector('[data-s="kol"]').value = unosBroja(s.kol);
-      red.querySelector('[data-s="cijena"]').value = unosBroja(s.cijena, 2);
+      red.querySelector('[data-s="cijena"]').value = cijena(s.cijena);
       osvjeziStavku(red, s);
       promjena();
       red.querySelector('[data-s="kol"]').select();
@@ -891,7 +891,7 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
       <div class="panel fak-lista">${lista.length ? `
         <table class="table fak-tabela">
           <thead><tr><th>Šifra</th><th>Naziv</th><th>J.m.</th><th class="num">Cijena</th></tr></thead>
-          <tbody>${lista.map(([id, a]) => `<tr tabindex="0" data-id="${h(id)}"><td>${h(a.sifra)}</td><td><b>${h(a.naziv)}</b></td><td>${h(a.jm)}</td><td class="num">${km(a.cijena)}</td></tr>`).join('')}</tbody>
+          <tbody>${lista.map(([id, a]) => `<tr tabindex="0" data-id="${h(id)}"><td>${h(a.sifra)}</td><td><b>${h(a.naziv)}</b></td><td>${h(a.jm)}</td><td class="num">${cijena(a.cijena || 0, true)}</td></tr>`).join('')}</tbody>
         </table>` : '<p class="prazno">Nema artikala. Dodajte ih ovdje ili ih upišite u stavke fakture.</p>'}
       </div>`;
     const q2 = V.querySelector('[data-q]');
@@ -908,7 +908,7 @@ export function napraviFakture({ el, pozadina, status, potvrdi }) {
     const v = await obrazac({
       naslov: id ? `Artikal ${a.sifra}` : 'Novi artikal',
       tekst: id ? 'Ako se artikal već prodavao na kasi, promjenu naziva kasa sama upiše kao novi artikal.' : '',
-      polja: [['naziv', 'Naziv', a.naziv, { req: true }], ['jm', 'Jedinica mjere', a.jm || ''], ['cijena', 'Cijena (KM)', unosBroja(a.cijena, 2), { num: true }]],
+      polja: [['naziv', 'Naziv', a.naziv, { req: true }], ['jm', 'Jedinica mjere', a.jm || ''], ['cijena', 'Cijena (KM)', cijena(a.cijena), { num: true }]],
       obrisi: !!id,
       potvrda: 'Spremi',
     });

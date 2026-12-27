@@ -50,6 +50,13 @@ export function km(n) {
   return `${v < 0 ? '-' : ''}${cijeli.replace(/\B(?=(\d{3})+(?!\d))/g, '.')},${dec}`;
 }
 
+// Cijena: bar 2 decimale, a ako ih je upisano više, sve (0,2 -> 0,20; 0,2125 -> 0,2125).
+export function cijena(n, hiljade = false) {
+  if (n === null || n === undefined || n === '') return '';
+  const [cijeli, dec = ''] = Number(n).toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 20 }).split('.');
+  return `${hiljade ? cijeli.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : cijeli},${dec.padEnd(2, '0')}`;
+}
+
 // Cijeli broj s tačkom za hiljade: 4737 -> 4.737
 export const cijeli = (n) => String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
