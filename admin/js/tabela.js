@@ -163,7 +163,7 @@ export function napraviTabelu({ grid, wrap, zbirEl, pozadina, status, potvrdi, n
   redMeni.innerHTML = '<button type="button" data-obrisi><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10.5 11v5.5M13.5 11v5.5"/></svg>Obriši red</button>';
   document.body.append(redMeni);
 
-  // Klik na "podmireno" ili "iskorišteno": od koje uplate, odnosno na koje stavke.
+  // Klik na zeleni ili narandžasti iznos u "Nije plaćeno": od koje uplate, odnosno na koje stavke.
   const uplataMeni = document.createElement('div');
   uplataMeni.className = 'meni meni-uplata';
   uplataMeni.hidden = true;

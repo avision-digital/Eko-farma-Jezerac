@@ -51,7 +51,6 @@ export const kolona = (k) => KOLONE.find((c) => c.k === k);
 export const vrijednost = (r, c) => (c.racun ? c.racun(r) : r[c.k]);
 export function tekstCelije(r, c) {
   const v = vrijednost(r, c);
-  if (c.k === 'nije' && podmireno.get(r)?.cijelo) return podmireno.get(r).uplata ? 'iskorišteno' : 'podmireno';
   if (c.tip === 'datum') return prikaziDatum(v);
   if (c.prikaz) return c.prikaz(v);
   return v ?? '';
