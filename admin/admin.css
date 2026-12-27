@@ -380,7 +380,7 @@ html.u-tabeli, html.u-tabeli body { height: 100%; overflow: hidden; overscroll-b
 }
 .card .sub.is-warn { color: #a34e00; font-weight: 700; }
 .kopija-folder b { color: var(--forest); }
-.kopija-karte { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 0 16px; align-items: start; }
+.kopija-karte { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 0 16px; }
 .card .kopija-stanje { margin-top: 12px; }
 .kopija-stanje:empty { display: none; }
 .tekst-btn { padding: 0; border: 0; background: none; color: var(--green); font: inherit; font-weight: 700; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; }
@@ -648,7 +648,7 @@ input.input { touch-action: pan-y pinch-zoom; }
 .fak-fs:disabled .input { border-color: var(--line); background: #faf7f0; color: var(--ink); opacity: 1; }
 .fak-fs:disabled .st-x, .fak-fs:disabled [data-dodaj], .fak-fs:disabled [data-kupac-novi], .fak-fs:disabled .fak-tekstovi, .fak-fs:disabled .izbor svg { display: none; }
 .fak-fs:disabled .izbor { cursor: default; }
-.fak-mreza { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(0, 2.2fr); gap: 0 16px; align-items: start; }
+.fak-mreza { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(0, 2.2fr); gap: 0 16px; }
 .fak-forma .card { margin-top: 16px; }
 .fak-forma .input { scroll-margin: 76px 0 96px; } /* polje do kojeg se dođe strelicama ne ostane iza traka */
 .card-glava { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -701,7 +701,7 @@ input.input { touch-action: pan-y pinch-zoom; }
 .fak-obrazac .form-error:empty { min-height: 0; margin: 0; }
 .fak-obrisi { margin-right: auto; }
 
-.fak-kasa { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 0 16px; align-items: start; }
+.fak-kasa { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 0 16px; }
 .fak-kasa .card { margin-top: 16px; }
 .fak-dnevnik { grid-column: 1 / -1; }
 .kasa-red { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 14px 0; border-bottom: 1px solid #efe6d4; }
