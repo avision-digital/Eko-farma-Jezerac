@@ -5,9 +5,9 @@
  * kalendar za datum. Svaka izmjena polja odmah se sprema; dugmadi za spremanje nema.
  */
 import { POLJA, noviRed, noviId, mjesecOd } from './podaci.js';
-import { KOLONE, podmireno, vrijednost, tekstCelije, vrstaOd, vrstaNaziv, VRSTE, VRSTA_OZNAKA } from './kolone.js';
+import { KOLONE, otvoreno, vrijednost, tekstCelije, vrstaOd, vrstaNaziv, VRSTE, VRSTA_OZNAKA } from './kolone.js';
 import { rasporedi, objasnjenje, objasnjenjeTekst } from './podmirenje.js';
-import { FilterMeni, prazanFilter, provjera, aktivan, opisFiltera } from './filteri.js';
+import { FilterMeni, samoDug, prazanFilter, provjera, aktivan, opisFiltera } from './filteri.js';
 import { KalendarPolje } from './kalendar.js';
 import { prikaziDatum, unesiDatum, broj, km, cijeli, unesiBroj, escapeHtml } from './format.js';
 import { pratiSkrol } from './ui.js';
@@ -163,7 +163,7 @@ export function napraviTabelu({ grid, wrap, zbirEl, pozadina, status, potvrdi, n
   redMeni.innerHTML = '<button type="button" data-obrisi><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10.5 11v5.5M13.5 11v5.5"/></svg>Obriši red</button>';
   document.body.append(redMeni);
 
-  // Klik na zeleni ili narandžasti iznos u "Nije plaćeno": od koje uplate, odnosno na koje stavke.
+  // Klik na narandžasti ostatak duga (filter "Veće od 0"): koja je uplata pokrila ostalo.
   const uplataMeni = document.createElement('div');
   uplataMeni.className = 'meni meni-uplata';
   uplataMeni.hidden = true;
@@ -218,12 +218,18 @@ export function napraviTabelu({ grid, wrap, zbirEl, pozadina, status, potvrdi, n
     else requestAnimationFrame(() => { wrap.scrollTop = wrap.scrollHeight; crtaj(); });
   }
 
+  // "Nije plaćeno" je kao u Accessu, a uz filter "Veće od 0" pokazuje koliko je stvarno ostalo za platiti.
+  const dug = (c) => c.k === 'nije' && samoDug(filteri.nije);
+  const iznosCelije = (r, c) => (dug(c) ? otvoreno(r) : vrijednost(r, c));
+  const tekst = (r, c) => (dug(c) ? c.prikaz(otvoreno(r)) : tekstCelije(r, c));
+  const dioDuga = (r, c) => dug(c) && !r.novi && !!objasnjenje(r);
+
   function zbirovi() {
     const sume = {};
     for (const c of KOLONE) if (c.zbir) sume[c.k] = 0;
     for (const r of prikaz) {
       if (r.novi) continue;
-      for (const c of KOLONE) if (c.zbir) { const v = vrijednost(r, c); if (v != null) sume[c.k] += v; }
+      for (const c of KOLONE) if (c.zbir) { const v = iznosCelije(r, c); if (v != null) sume[c.k] += v; }
     }
     const n = prikaz.length - 1;
     const filtrirano = Object.keys(filteri).length > 0;
@@ -264,12 +270,11 @@ export function napraviTabelu({ grid, wrap, zbirEl, pozadina, status, potvrdi, n
       const klase = ['g-cell'];
       if (c.tip === 'broj' || c.tip === 'racun') klase.push('num');
       if (c.tip === 'racun') klase.push('calc');
-      const veza = c.k === 'nije' && !r.novi && podmireno.has(r);
-      if (veza) klase.push('ima-uplatu');
-      if (veza && vrijednost(r, c) >= 0.005) klase.push('jos-duguje');
+      const veza = dioDuga(r, c);
+      if (veza) klase.push('dio-duga');
       if (c.tip === 'vrsta' && !r.novi) klase.push(`vrsta-${vrstaOd(r.pr) || 'x'}`);
       if (aktivno && aktivno.red === i && aktivno.kol === ci) klase.push('is-active');
-      return `<div class="${klase.join(' ')}" data-c="${ci}" role="gridcell"${veza ? ` title="${escapeHtml(objasnjenjeTekst(r))}"` : ''}>${r.novi ? '' : escapeHtml(tekstCelije(r, c))}</div>`;
+      return `<div class="${klase.join(' ')}" data-c="${ci}" role="gridcell"${veza ? ` title="${escapeHtml(objasnjenjeTekst(r))}"` : ''}>${r.novi ? '' : escapeHtml(tekst(r, c))}</div>`;
     }).join('');
     return `<div class="${cls.join(' ')}" style="top:${i * ROW}px" data-i="${i}" role="row" aria-rowindex="${i + 1}"><div class="g-cell sel" data-c="-1" title="${r.novi ? 'Novi red' : 'Klik: opcije reda (Obriši red)'}"></div>${celije}</div>`;
   }
@@ -282,11 +287,10 @@ export function napraviTabelu({ grid, wrap, zbirEl, pozadina, status, potvrdi, n
       KOLONE.forEach((c, ci) => {
         if (c.tip !== 'racun') return;
         const celija = el.querySelector(`[data-c="${ci}"]`);
-        celija.textContent = tekstCelije(r, c);
+        celija.textContent = tekst(r, c);
         if (c.k !== 'nije') return;
-        const veza = podmireno.has(r);
-        celija.classList.toggle('ima-uplatu', veza);
-        celija.classList.toggle('jos-duguje', veza && vrijednost(r, c) >= 0.005);
+        const veza = dioDuga(r, c);
+        celija.classList.toggle('dio-duga', veza);
         if (veza) celija.title = objasnjenjeTekst(r); else celija.removeAttribute('title');
       });
     });
@@ -691,7 +695,7 @@ export function napraviTabelu({ grid, wrap, zbirEl, pozadina, status, potvrdi, n
       return;
     }
     if (KOLONE[ci].tip === 'racun') {
-      if (KOLONE[ci].k === 'nije' && !prikaz[i].novi && potvrdiPolje()) pokaziUplatu(prikaz[i], cell);
+      if (dug(KOLONE[ci]) && !prikaz[i].novi && potvrdiPolje()) pokaziUplatu(prikaz[i], cell);
       return;
     }
     if (!potvrdiPolje()) return;

@@ -2,9 +2,10 @@
  * Uplate koje nisu upisane uz samu stavku: kupac plati unaprijed po predračunu (red s cijenom 0 i iznosom u "Plaćeno"),
  * pa mu se poslije isporučuje, ili se stara stavka plati kasnije zasebnim redom.
  *
- * Višak iz takvog reda odbija se od neplaćenih stavki istog kupca (ili dobavljača), od najstarije, posebno za
- * prihode i rashode. U bazi se ništa ne mijenja: računa se pri svakom prikazu, a zbir kolone "Nije plaćeno" ostaje isti,
- * samo ga više ne čine stavke koje su već plaćene.
+ * Kolona "Nije plaćeno" je kao u Accessu: iznos minus plaćeno u tom redu (isporuka 108, uplata -108). Po njoj bi takav
+ * kupac ispao dužan za svaku isporuku, pa se ovdje višak iz uplata odbija od neplaćenih stavki istog kupca (ili
+ * dobavljača), od najstarije, posebno za prihode i rashode. To koriste filter "Veće od 0" i dugovanja u Pregledu.
+ * U bazi se ništa ne mijenja, a zbir je isti.
  */
 import { vrstaOd, podmireno } from './kolone.js';
 import { prikaziDatum, km } from './format.js';
@@ -49,25 +50,14 @@ export function rasporedi(redovi) {
   }
 }
 
-const stavki = (n) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'stavka' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'stavke' : 'stavki'}`;
-
-// Objašnjenje za ćeliju "Nije plaćeno": naslov i redovi [opis, iznos]; null ako se red ne veže ni za jednu drugu uplatu.
+// Objašnjenje za stavku koju je uplata samo dijelom pokrila: redovi [opis, iznos] i koliko ostaje; inače null.
 export function objasnjenje(r) {
   const p = podmireno.get(r);
-  if (!p) return null;
-  const datum = (x) => prikaziDatum(x.datum) || 'bez datuma';
-  if (!p.uplata) {
-    const prve = p.veze.slice(0, 4);
-    const redovi = prve.map((v) => [`Uplata ${datum(v.r)}`, v.iznos]);
-    if (p.veze.length > prve.length) redovi.push([`Još ${p.veze.length - prve.length} uplata`, p.veze.slice(prve.length).reduce((a, v) => a + v.iznos, 0)]);
-    return { naslov: p.cijelo ? 'Podmireno uplatom' : 'Djelimično podmireno', redovi, kraj: ['Ostaje za platiti', p.ostaje] };
-  }
-  const prvi = datum(p.veze[0].r);
-  const zadnji = datum(p.veze.at(-1).r);
+  if (!p || p.uplata || p.cijelo) return null;
   return {
-    naslov: 'Uplata se odbija od stavki',
-    redovi: [['Uplaćeno više', p.ukupno], [`Iskorišteno: ${stavki(p.veze.length)}, ${prvi === zadnji ? prvi : `${prvi} – ${zadnji}`}`, p.ukupno - p.ostaje]],
-    kraj: ['Preostalo', p.ostaje],
+    naslov: 'Djelimično plaćeno',
+    redovi: [['Iznos stavke bez uplate', p.ukupno], ...p.veze.map((v) => [`Uplata ${prikaziDatum(v.r.datum) || 'bez datuma'}`, -v.iznos])],
+    kraj: ['Ostaje za platiti', p.ostaje],
   };
 }
 export const objasnjenjeTekst = (r) => { const o = objasnjenje(r); return o ? `${o.naslov}\n${[...o.redovi, o.kraj].map(([t, n]) => `${t}: ${km(n)} KM`).join('\n')}` : ''; };

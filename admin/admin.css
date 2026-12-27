@@ -245,9 +245,8 @@ html.u-tabeli, html.u-tabeli body { height: 100%; overflow: hidden; overscroll-b
 .meni-red button { display: flex; align-items: center; gap: 8px; padding: 8px 14px 8px 11px; border: 0; border-radius: 9px; background: none; color: var(--error); font-weight: 700; white-space: nowrap; cursor: pointer; }
 .meni-red button:hover { background: var(--error); color: var(--white); }
 
-.g-cell.ima-uplatu { color: var(--green); font-weight: 600; cursor: pointer; }
-.g-cell.ima-uplatu.jos-duguje { color: #b4580c; }
-.g-cell.ima-uplatu:hover { text-decoration: underline; text-underline-offset: 3px; }
+.g-cell.dio-duga { color: #b4580c; font-weight: 600; cursor: pointer; }
+.g-cell.dio-duga:hover { text-decoration: underline; text-underline-offset: 3px; }
 .meni-uplata { width: 290px; padding: 12px 14px; font-size: .86rem; }
 .meni-uplata strong { display: block; margin-bottom: 6px; color: var(--forest); }
 .meni-uplata p { display: flex; justify-content: space-between; gap: 12px; margin: 0; padding: 3px 0; }

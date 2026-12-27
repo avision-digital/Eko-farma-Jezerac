@@ -4,7 +4,7 @@
  * Tekst: kvačice na vrijednostima ili pretraga dijela teksta (radi i * i ? kao u Accessu).
  * Brojevi: veće od 0, jednako 0, manje od 0 ili raspon od-do.
  */
-import { kolona, vrijednost, vrstaOd, VRSTE, nazivJedinice } from './kolone.js';
+import { kolona, vrijednost, otvoreno, vrstaOd, VRSTE, nazivJedinice } from './kolone.js';
 import { Kalendar } from './kalendar.js';
 import { prikaziDatum, unesiDatum, unesiBroj, broj, cijeli, escapeHtml, like } from './format.js';
 
@@ -34,6 +34,9 @@ export function periodi() {
     { k: 'sve', naziv: 'Sve', od: '', do: '' },
   ];
 }
+
+// "Nije plaćeno" veće od 0 traži stvarne dugove: isporuka plaćena unaprijed ili kasnijom uplatom nije dug.
+export const samoDug = (f) => f?.k === 'nije' && f.uslov === 'vece';
 
 export function prazanFilter(k) {
   const t = vrstaFiltera(kolona(k));
@@ -75,7 +78,7 @@ export function provjera(filteri) {
     if (t === 'datum') return (r) => (!f.od || (r.datum && r.datum >= f.od)) && (!f.do || (r.datum && r.datum <= f.do));
     if (t === 'broj') {
       return (r) => {
-        const v = vrijednost(r, c);
+        const v = samoDug(f) ? otvoreno(r) : vrijednost(r, c);
         const n = v == null ? 0 : centi(v);
         if (f.uslov === 'vece' && !(n > 0)) return false;
         if (f.uslov === 'nula' && n !== 0) return false;

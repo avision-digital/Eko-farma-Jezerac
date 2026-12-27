@@ -9,7 +9,6 @@
  */
 import { POLJA, mjesecOd } from './podaci.js';
 import { KOLONE } from './kolone.js';
-import { rasporedi } from './podmirenje.js';
 import { prikaziDatum, km, cijeli } from './format.js';
 
 export const VRSTA = 'eko-farma-jezerac/troskovi';
@@ -179,7 +178,6 @@ export function preuzmiExcel(redovi) {
     return /^[=+@]/.test(t) ? ` ${t}` : t;
   };
   const polje = (t) => (/[;"\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t);
-  rasporedi(sve); // "Nije plaćeno" isto kao u tabeli
   const linije = [KOLONE.map((c) => c.naslov)];
   for (const r of sve) linije.push(KOLONE.map((c) => celija(r, c)));
   const zbir = (c) => zaokruzi(sve.reduce((t, r) => t + (vrijednost(r, c) ?? 0), 0));

@@ -38,7 +38,7 @@ export const KOLONE = [
   { k: 'cjn', naslov: 'Cijena', w: 70, min: 60, tip: 'broj', prikaz: fiksno },
   { k: 'iznos', naslov: 'Iznos', w: 84, min: 74, tip: 'racun', racun: (r) => mul(r.cjn, r.kol), prikaz: fiksno, zbir: true },
   { k: 'isplata', naslov: 'Plaćeno', w: 84, min: 74, tip: 'broj', prikaz: fiksno, zbir: true },
-  { k: 'nije', naslov: 'Nije plaćeno', w: 92, min: 92, tip: 'racun', racun: (r) => podmireno.get(r)?.nije ?? sub(mul(r.cjn, r.kol), r.isplata), prikaz: fiksno, zbir: true },
+  { k: 'nije', naslov: 'Nije plaćeno', w: 92, min: 92, tip: 'racun', racun: (r) => sub(mul(r.cjn, r.kol), r.isplata), prikaz: fiksno, zbir: true },
   { k: 'tdk', naslov: 'Konto', w: 124, min: 74, mob: 84, tip: 'combo', max: 50 },
   { k: 'dob', naslov: 'Dobavljač', w: 170, min: 84, mob: 96, tip: 'combo', max: 50 },
   { k: 'nisp', naslov: 'Način isplate', w: 100, min: 94, mob: 96, tip: 'combo', max: 50 },
@@ -48,6 +48,9 @@ export const KOLONE = [
 ];
 
 export const kolona = (k) => KOLONE.find((c) => c.k === k);
+// Koliko je od stavke stvarno ostalo za platiti, kad se odbiju uplate iz drugih redova. Kolona "Nije plaćeno" je kao u
+// Accessu (iznos minus plaćeno u tom redu), a ovo koriste filter "Veće od 0" i dugovanja u Pregledu.
+export const otvoreno = (r) => podmireno.get(r)?.nije ?? kolona('nije').racun(r);
 export const vrijednost = (r, c) => (c.racun ? c.racun(r) : r[c.k]);
 export function tekstCelije(r, c) {
   const v = vrijednost(r, c);

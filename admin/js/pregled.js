@@ -4,7 +4,7 @@
  * Sve brojke, graf i tabele računaju se samo za stavke koje prođu period i filtere.
  * Izvještaj po kontima je isti kao "troskovi1" u Accessu. Prihod je vrsta pb/pbd, rashod rb/rbd.
  */
-import { KOLONE, kolona, podmireno, vrstaOd } from './kolone.js';
+import { KOLONE, kolona, otvoreno, vrstaOd } from './kolone.js';
 import { kljucPartnera } from './podmirenje.js';
 import { FilterMeni, prazanFilter, provjera, aktivan, opisFiltera, osvjeziPeriod, periodi } from './filteri.js';
 import { km, kratko, broj, cijeli, escapeHtml, prikaziDatum, unesiDatum } from './format.js';
@@ -22,9 +22,10 @@ function zbir(redovi) {
   for (const r of redovi) {
     const i = iznos(r);
     z.iznos += i; z.placeno += r.isplata ?? 0; z.iz1 += r.iz1 ?? 0; z.iz2 += r.iz2 ?? 0; z.iz3 += r.iz3 ?? 0;
-    // Bez stavki koje je podmirila uplata iz drugog reda (npr. predračun plaćen unaprijed).
-    const nije = podmireno.get(r)?.nije ?? i - (r.isplata ?? 0);
-    z.nije += nije; z.dug += Math.max(0, nije); z.visak += Math.max(0, -nije); z.kol += r.kol ?? 0; z.n += 1;
+    z.nije += i - (r.isplata ?? 0); // kao u Accessu
+    // Stvarni dug: bez stavki koje je platila uplata iz drugog reda (npr. predračun plaćen unaprijed).
+    const ostalo = otvoreno(r) ?? 0;
+    z.dug += Math.max(0, ostalo); z.visak += Math.max(0, -ostalo); z.kol += r.kol ?? 0; z.n += 1;
   }
   return z;
 }
@@ -93,7 +94,7 @@ function tabelaKonta(redovi) {
 function tabelaTop(redovi, naslov) {
   const g = grupisi(redovi.filter((r) => r.dob), (r) => r.dob).sort((a, b) => b.iznos - a.iznos).slice(0, 10);
   if (!g.length) return '<p class="sub">Nema podataka.</p>';
-  return `<table class="table"><thead><tr><th>${naslov}</th><th class="num">Stavki</th><th class="num">Iznos</th><th class="num">Nije plaćeno</th></tr></thead><tbody>${g.map((x) => red([escapeHtml(x.k), cijeli(x.n), km(x.iznos), km(x.nije)])).join('')}</tbody></table>`;
+  return `<table class="table"><thead><tr><th>${naslov}</th><th class="num">Stavki</th><th class="num">Iznos</th><th class="num">Nije plaćeno</th></tr></thead><tbody>${g.map((x) => red([escapeHtml(x.k), cijeli(x.n), km(x.iznos), km(x.dug - x.visak)])).join('')}</tbody></table>`;
 }
 
 // Ko koliko duguje i kome je od uplate unaprijed još ostalo.
@@ -102,7 +103,7 @@ function tabelaDugovanja(redovi) {
   if (!g.length) return '<p class="sub">Niko ne duguje.</p>';
   const prikaz = g.slice(0, 30);
   const iznosIli = (n) => (n >= 0.005 ? km(n) : '');
-  const neplacenih = (x) => x.redovi.filter((r) => (podmireno.get(r)?.nije ?? iznos(r) - (r.isplata ?? 0)) >= 0.005).length;
+  const neplacenih = (x) => x.redovi.filter((r) => otvoreno(r) >= 0.005).length;
   return `<table class="table"><thead><tr><th>Kupac</th><th class="num">Stavki</th><th class="num">Duguje</th><th class="num">Unaprijed</th></tr></thead><tbody>${prikaz.map((x) => red([escapeHtml((x.redovi[0].dob || '').trim() || '(bez kupca)'), neplacenih(x) || '', iznosIli(x.dug), iznosIli(x.visak)])).join('')}</tbody><tfoot>${red(['Ukupno:', cijeli(g.reduce((a, x) => a + neplacenih(x), 0)), km(g.reduce((a, x) => a + x.dug, 0)), km(g.reduce((a, x) => a + x.visak, 0))])}</tfoot></table>${g.length > prikaz.length ? `<p class="sub" style="margin-top:8px">Prikazano 30 najvećih od ${cijeli(g.length)} kupaca.</p>` : ''}`;
 }
 
@@ -347,7 +348,7 @@ export function napraviPregled(el, dohvatiRedove) {
       <div class="panels">
         <section class="panel panel-wide"><h2>Prihodi i rashodi po mjesecima</h2>${grafMjeseci(redovi)}</section>
         ${redovi.some((x) => vrsta(x) === 'p') ? `<section class="panel panel-wide"><h2>Dugovanja kupaca</h2><p class="sub">Uplate unaprijed su odbijene od isporuka istog kupca, od najstarije. „Unaprijed” je ono što je od uplate još ostalo.</p>${tabelaDugovanja(redovi.filter((x) => vrsta(x) === 'p'))}</section>` : ''}
-        <section class="panel panel-wide"><h2>Po kontima</h2><p class="sub">Kao izvještaj „Pregled troškova” u Accessu; uplate unaprijed su odbijene od neplaćenog.</p>${tabelaKonta(redovi)}</section>
+        <section class="panel panel-wide"><h2>Po kontima</h2><p class="sub">Isto kao izvještaj „Pregled troškova” u Accessu.</p>${tabelaKonta(redovi)}</section>
         <section class="panel panel-wide"><h2>Po opisu</h2>${tabelaOpis(redovi)}</section>
         <section class="panel"><h2>Način isplate</h2>${(() => {
           const g = grupisi(redovi, (x) => x.nisp).sort((a, b) => b.iznos - a.iznos);
