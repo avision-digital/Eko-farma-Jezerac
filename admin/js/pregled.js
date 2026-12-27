@@ -2,7 +2,7 @@
  * Pregled: statistika i analitika po izboru. Period se bira dugmadima (Danas, Ovaj mjesec, … Sve) ili upisom
  * od-do s kalendarom; uz to bilo koliko filtera po kolonama troškova (isti padajući meni kao u tabeli).
  * Sve brojke, graf i tabele računaju se samo za stavke koje prođu period i filtere.
- * Izvještaj po kontima je isti kao "troskovi1" u Accessu. Prihod je vrsta pb/pbd, rashod rb/rbd.
+ * Izvještaj po kontima je kao "troskovi1" u Accessu, a "Nije plaćeno" je stvarni dug (podmirenje.js). Prihod je vrsta pb/pbd, rashod rb/rbd.
  */
 import { KOLONE, kolona, otvoreno, vrstaOd } from './kolone.js';
 import { kljucPartnera } from './podmirenje.js';
@@ -22,9 +22,9 @@ function zbir(redovi) {
   for (const r of redovi) {
     const i = iznos(r);
     z.iznos += i; z.placeno += r.isplata ?? 0; z.iz1 += r.iz1 ?? 0; z.iz2 += r.iz2 ?? 0; z.iz3 += r.iz3 ?? 0;
-    z.nije += i - (r.isplata ?? 0); // kao u Accessu
     // Stvarni dug: bez stavki koje je platila uplata iz drugog reda (npr. predračun plaćen unaprijed).
     const ostalo = otvoreno(r) ?? 0;
+    z.nije += ostalo;
     z.dug += Math.max(0, ostalo); z.visak += Math.max(0, -ostalo); z.kol += r.kol ?? 0; z.n += 1;
   }
   return z;
@@ -94,7 +94,7 @@ function tabelaKonta(redovi) {
 function tabelaTop(redovi, naslov) {
   const g = grupisi(redovi.filter((r) => r.dob), (r) => r.dob).sort((a, b) => b.iznos - a.iznos).slice(0, 10);
   if (!g.length) return '<p class="sub">Nema podataka.</p>';
-  return `<table class="table"><thead><tr><th>${naslov}</th><th class="num">Stavki</th><th class="num">Iznos</th><th class="num">Nije plaćeno</th></tr></thead><tbody>${g.map((x) => red([escapeHtml(x.k), cijeli(x.n), km(x.iznos), km(x.dug - x.visak)])).join('')}</tbody></table>`;
+  return `<table class="table"><thead><tr><th>${naslov}</th><th class="num">Stavki</th><th class="num">Iznos</th><th class="num">Nije plaćeno</th></tr></thead><tbody>${g.map((x) => red([escapeHtml(x.k), cijeli(x.n), km(x.iznos), km(x.nije)])).join('')}</tbody></table>`;
 }
 
 // Ko koliko duguje (kupci) ili kome dugujemo (dobavljači), i koliko je od uplate unaprijed još ostalo.
@@ -356,7 +356,7 @@ export function napraviPregled(el, dohvatiRedove) {
         <section class="panel panel-wide"><h2>Prihodi i rashodi po mjesecima</h2>${grafMjeseci(redovi)}</section>
         ${panelDugovanja(redovi, 'p')}
         ${panelDugovanja(redovi, 'r')}
-        <section class="panel panel-wide"><h2>Po kontima</h2><p class="sub">Isto kao izvještaj „Pregled troškova” u Accessu.</p>${tabelaKonta(redovi)}</section>
+        <section class="panel panel-wide"><h2>Po kontima</h2><p class="sub">Kao izvještaj „Pregled troškova” u Accessu, samo što „Nije plaćeno” pokazuje stvarni dug: uplate unaprijed su odbijene.</p>${tabelaKonta(redovi)}</section>
         <section class="panel panel-wide"><h2>Po opisu</h2>${tabelaOpis(redovi)}</section>
         <section class="panel"><h2>Način isplate</h2>${(() => {
           const g = grupisi(redovi, (x) => x.nisp).sort((a, b) => b.iznos - a.iznos);
