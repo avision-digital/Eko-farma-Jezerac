@@ -9,6 +9,7 @@ import { danaOd, dana, PODSJETI_DANA } from './kopija.js';
 import { napraviKopiju } from './kopija-tab.js';
 import { napraviKalkulator } from './kalkulator.js';
 import { ukljuciPolja } from './polja.js';
+import { napraviSesiju } from './sesija.js';
 
 const $ = (s) => document.querySelector(s);
 const status = napraviStatus($('[data-status]'));
@@ -41,6 +42,7 @@ const pregled = napraviPregled($('[data-pregled]'), () => tabela.redovi());
 const fakture = napraviFakture({ el: $('[data-panel="fakture"]'), pozadina: p, status, potvrdi });
 const kopija = napraviKopiju({ el: $('[data-panel="kopija"]'), pozadina: p, status, potvrdi, poslijeKopije: () => podsjetnik() });
 const kalkulator = napraviKalkulator();
+const sesija = napraviSesiju({ p, potvrdi, prije: async () => { tabela.potvrdiPolje(); await fakture.napusti(); } });
 
 // Visina gornje trake (na mobitelu ima dva reda) za visinu tabele.
 const traka = document.querySelector('.bar');
@@ -48,6 +50,8 @@ new ResizeObserver(() => document.documentElement.style.setProperty('--bar-h', `
 
 let ucitano = false;
 p.pratiPrijavu(async (korisnik) => {
+  if (!korisnik && ucitano) { location.reload(); return; } // odjava u drugom tabu: podaci ne smiju ostati ni na ovom ekranu
+  if (!sesija.pocetak(korisnik)) { $('[data-login]').hidden = false; $('[data-login-error]').textContent = 'Prijava je istekla. Kad bude interneta, zadnje izmjene će se poslati, pa se prijavite ponovo.'; return; }
   $('[data-login]').hidden = !!korisnik;
   $('[data-app]').hidden = !korisnik;
   document.documentElement.classList.toggle('u-tabeli', !!korisnik && !$('[data-panel="troskovi"]').hidden);
@@ -71,14 +75,9 @@ p.pratiPrijavu(async (korisnik) => {
 $('[data-login-form]').addEventListener('submit', async (e) => {
   e.preventDefault();
   $('[data-login-error]').textContent = '';
-  try { await p.prijava($('#email').value.trim(), $('#lozinka').value); } catch (err) { $('[data-login-error]').textContent = prijavaGreska(err); }
+  try { await sesija.prijava($('#email').value.trim(), $('#lozinka').value, $('#ostani').checked); } catch (err) { $('[data-login-error]').textContent = prijavaGreska(err); }
 });
-$('[data-odjava]').addEventListener('click', async () => {
-  tabela.potvrdiPolje();
-  await fakture.napusti();
-  await p.odjava();
-  location.reload();
-});
+$('[data-odjava]').addEventListener('click', () => sesija.odjavi());
 
 async function otvoriTab(ime) {
   tabela.potvrdiPolje();

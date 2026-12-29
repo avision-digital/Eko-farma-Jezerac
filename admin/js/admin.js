@@ -7,6 +7,7 @@
  */
 import { podaci, probniNacin } from './podaci.js';
 import { prijavaGreska } from './prijava.js';
+import { napraviSesiju } from './sesija.js';
 import { napraviStatus, napraviPotvrdu } from './ui.js';
 import { pripremiSliku } from './slike.js';
 import { napraviPolitiku, politikaSaStranice, politikaPrazna } from './politika.js';
@@ -118,8 +119,12 @@ let s; // sadržaj: { polja, proizvodi, politika (null dok se ne mijenja), izmij
 let mjesta; // { glavne, galerija } sa stranice
 let fotografije = new Map(); // id -> spremljena fotografija
 
+const sesija = napraviSesiju({ p, potvrdi, prije: () => spremiOdmah() });
+
 let ucitano = false;
 p.pratiPrijavu(async (korisnik) => {
+  if (!korisnik && ucitano) { location.reload(); return; }
+  if (!sesija.pocetak(korisnik)) { $('[data-login]').hidden = false; $('[data-login-error]').textContent = 'Prijava je istekla. Kad bude interneta, zadnje izmjene će se poslati, pa se prijavite ponovo.'; return; }
   $('[data-login]').hidden = !!korisnik;
   $('[data-app]').hidden = !korisnik;
   if (!korisnik) { $('#email').focus(); return; }
@@ -153,9 +158,9 @@ p.pratiPrijavu(async (korisnik) => {
 $('[data-login-form]').addEventListener('submit', async (e) => {
   e.preventDefault();
   $('[data-login-error]').textContent = '';
-  try { await p.prijava($('#email').value.trim(), $('#lozinka').value); } catch (err) { $('[data-login-error]').textContent = prijavaGreska(err); }
+  try { await sesija.prijava($('#email').value.trim(), $('#lozinka').value, $('#ostani').checked); } catch (err) { $('[data-login-error]').textContent = prijavaGreska(err); }
 });
-$('[data-odjava]').addEventListener('click', async () => { await spremiOdmah(); await p.odjava(); location.reload(); });
+$('[data-odjava]').addEventListener('click', () => sesija.odjavi());
 
 /* ---------- Spremanje ---------- */
 

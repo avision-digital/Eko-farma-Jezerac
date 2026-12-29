@@ -13,7 +13,7 @@
  */
 import { firebaseConfig } from './firebase-config.js';
 
-const SDK = 'https://www.gstatic.com/firebasejs/12.4.0';
+const SDK = 'https://www.gstatic.com/firebasejs/12.4.0'; // ista verzija mora biti i u vercel.json (Content-Security-Policy)
 const LOKALNO = ['localhost', '127.0.0.1'].includes(location.hostname);
 export const probniNacin = !firebaseConfig.projectId && LOKALNO;
 
@@ -25,6 +25,9 @@ export const noviId = () => `n${Date.now().toString(36)}${Math.random().toString
 
 /* ---------- Firebase ---------- */
 
+// Rezultat ili, ako ne stigne na vrijeme, zamjena.
+const najduze = (obecanje, ms, zamjena) => Promise.race([obecanje, new Promise((r) => { setTimeout(() => r(zamjena), ms); })]);
+
 async function firebasePozadina() {
   const [{ initializeApp }, auth, fs] = await Promise.all([
     import(`${SDK}/firebase-app.js`),
@@ -33,7 +36,7 @@ async function firebasePozadina() {
   ]);
   const app = initializeApp(firebaseConfig);
   // Bez popup/redirect prijave: tako se ne učitava Googleov iframe, pa CSP admina ostaje uzak.
-  const a = auth.initializeAuth(app, { persistence: [auth.indexedDBLocalPersistence, auth.browserLocalPersistence] });
+  const a = auth.initializeAuth(app, { persistence: [auth.indexedDBLocalPersistence, auth.browserLocalPersistence, auth.browserSessionPersistence] });
   const db = fs.initializeFirestore(app, { localCache: fs.persistentLocalCache() });
   const red = (mjesec) => fs.doc(db, 'troskovi', mjesec);
   const fak = (id) => fs.doc(db, 'fakture', id);
@@ -41,8 +44,20 @@ async function firebasePozadina() {
   return {
     naziv: 'firebase',
     pratiPrijavu: (fn) => auth.onAuthStateChanged(a, (k) => fn(k ? { email: k.email, uid: k.uid } : null)),
-    prijava: (email, lozinka) => auth.signInWithEmailAndPassword(a, email, lozinka),
-    odjava: () => auth.signOut(a),
+    // ostani: prijava se pamti na uređaju; inače samo dok je ovaj tab otvoren (trajanje: sesija.js).
+    async prijava(email, lozinka, ostani) {
+      if (ostani) await auth.setPersistence(a, auth.indexedDBLocalPersistence).catch(() => auth.setPersistence(a, auth.browserLocalPersistence));
+      else await auth.setPersistence(a, auth.browserSessionPersistence);
+      return auth.signInWithEmailAndPassword(a, email, lozinka);
+    },
+    // Da li su sve izmjene stigle na server (bez interneta čekaju u pregledniku).
+    sveJePoslano: () => najduze(fs.waitForPendingWrites(db).then(() => true), 5000, false),
+    // Prvo se briše lokalna kopija baze, pa odjava: poslije odjave se stranica odmah ponovo učita. Ostalim otvorenim
+    // tabovima Firestore sam zatvori bazu. Poslije ovoga se baza u ovom tabu više ne može koristiti.
+    async odjava() {
+      await najduze(fs.terminate(db).then(() => fs.clearIndexedDbPersistence(db)).catch(console.warn), 5000);
+      await auth.signOut(a);
+    },
     token: () => a.currentUser?.getIdToken(),
 
     async ucitajTroskove() {
@@ -154,6 +169,7 @@ function probnaPozadina() {
     naziv: 'proba',
     pratiPrijavu: (fn) => { slusalac = fn; setTimeout(() => fn(korisnik()), 0); return () => {}; },
     async prijava(email) { pisi('korisnik', { email, uid: 'proba' }); slusalac(korisnik()); },
+    sveJePoslano: async () => true,
     async odjava() { localStorage.removeItem(KLJUC + 'korisnik'); slusalac(null); },
     token: async () => 'proba',
     async ucitajTroskove() { await pauza(); return Object.entries(citaj('troskovi', {})).map(([id, r]) => ({ ...r, id })); },

@@ -93,7 +93,7 @@ Kopije čuvati i van računara (USB, e-mail). Za automatske dnevne kopije u samo
 ### Podešavanje Firebasea (jednom)
 
 1. Na https://console.firebase.google.com napraviti projekat (Analytics nije potreban).
-2. **Authentication**: uključiti **Email/Password**, dodati korisnika vlasnika (e-mail i lozinku bira vlasnik), a u **Settings, User actions** isključiti pravljenje novih naloga.
+2. **Authentication**: uključiti **Email/Password**, dodati korisnika vlasnika (e-mail i lozinku bira vlasnik), u **Settings, User actions** isključiti **Enable create (sign-up)**, a u **Password policy** tražiti bar 12 znakova.
 3. **Firestore Database**: napraviti bazu (lokacija `eur3` ili `europe-west`), u **Rules** zalijepiti cijeli `firestore.rules` (u njemu je UID vlasnika) i kliknuti **Publish**.
 4. **Project settings, Your apps**: dodati Web app i njenu konfiguraciju, plus UID vlasnika, upisati u `admin/js/firebase-config.js`. Ovo nisu tajni podaci, podatke štite pravila.
 5. Na Vercelu: **Settings, Git, Deploy Hooks** napraviti hook za granu `main`, a njegovu adresu dodati u **Settings, Environment Variables** kao `DEPLOY_HOOK_URL`. Ovu adresu ne objavljivati.
@@ -106,7 +106,7 @@ Bez Firebase konfiguracije admin i CRM rade samo na `localhost` u probnom način
 
 `vercel.json` pokreće `node scripts/build.js`, koji kopira stranicu u `dist/`, iz Firestorea preuzme sadržaj iz admina (javno čitanje), upiše ga u `js/config.js` i HTML (elementi označeni s `data-uredi`, `data-telefon`, `data-email`, `data-facebook`), politiku privatnosti upiše između oznaka `politika:start` i `politika:end`, fotografije snimi pod novim imenom u `assets/img/admin/` i pokrene `scripts/prerender.js` nad `dist/`. Ako je nešto neispravno, izgradnja stane i ostaje prethodna verzija stranice.
 
-Dugme Objavi zove `api/objavi.js`, koji provjeri Firebase prijavu vlasnika pa pozove deploy hook. Prije toga admin upiše objavljenu verziju u `sadrzaj/objava`, a izgradnja čita nju (ako je nema, `sadrzaj/stranica`). Zato i izgradnja pokrenuta pushom na GitHub objavljuje samo ono što je vlasnik objavio, a ne nedovršene izmjene iz admina.
+Dugme Objavi zove `api/objavi.js`, koji provjeri Firebase prijavu vlasnika pa pozove deploy hook. Prije toga admin upiše objavljenu verziju u `sadrzaj/objava`, a izgradnja čita samo nju (radna verzija `sadrzaj/stranica` nije javna). Zato i izgradnja pokrenuta pushom na GitHub objavljuje samo ono što je vlasnik objavio, a ne nedovršene izmjene iz admina.
 
 Lokalna proba izgradnje: `node scripts/build.js`, a s probnim sadržajem `node scripts/build.js --sadrzaj proba.json` (`{ "sadrzaj": …, "fotografije": [...] }`).
 
@@ -122,7 +122,11 @@ Lokalna proba izgradnje: `node scripts/build.js`, a s probnim sadržajem `node s
 
 `vercel.json` šalje sigurnosna zaglavlja za sve stranice: Content-Security-Policy (skripte, stilovi, fontovi i slike samo sa stranice, mapa samo s Googlea, bez ugrađivanja stranice u tuđi okvir), X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy i Cross-Origin-Opener-Policy.
 
-Admin i CRM (`/admin`) imaju svoj Content-Security-Policy, koji dodatno dozvoljava samo Firebase skripte s `www.gstatic.com` i veze prema Firestoreu i Firebase prijavi; javne stranice to ne dozvoljavaju. Admin nije u pretraživačima (`robots.txt`, `noindex`).
+Admin i CRM (`/admin`) imaju svoj Content-Security-Policy, koji dodatno dozvoljava samo Firebase skripte iz foldera `www.gstatic.com/firebasejs/12.4.0/` i veze prema Firestoreu i Firebase prijavi; javne stranice to ne dozvoljavaju. Kad se mijenja verzija Firebasea, promijeniti je i u `admin/js/podaci.js` i u `vercel.json`. Admin nije u pretraživačima (`noindex`; u `robots.txt` namjerno nije zabranjen, jer Google tada ne bi vidio `noindex`).
+
+Prijava i odjava (`admin/js/sesija.js`): bez kvačice **Ostani prijavljen na ovom uređaju** prijava važi dok je tab otvoren i najviše 30 minuta bez rada, a s kvačicom dok se CRM ili admin ne otvori 14 dana. Odjava briše lokalnu kopiju baze i filtere s imenima kupaca iz preglednika, i zatvara CRM u svim tabovima. Ako zadnje izmjene još nisu poslane (nema interneta), CRM prvo pita.
+
+Pristup podacima čuvaju pravila `firestore.rules`: finansije, fakture i radna verzija sadržaja samo za vlasnikov UID, javno je samo ono što je objavljeno. Kad se promijene u repou, treba ih objaviti i u Firebase konzoli.
 
 Novi vanjski sadržaj (skripta, font, iframe, analitika) neće raditi dok se njegova adresa ne doda u Content-Security-Policy.
 
@@ -133,10 +137,11 @@ favicon.ico        ikona preglednika, amblem iz logotipa farme (i favicon-32.png
 index.html         početna: hero s kombijem koji vodi u webshop, o nama, pokretna traka, galerija, kontakt s mapom
 webshop.html       webshop: kartice školjki, korpa, podaci za dostavu
 privatnost.html    politika privatnosti (noindex); kad se jednom izmijeni u adminu, važi tekst iz admina (admin/js/politika.js)
+404.html           stranica za nepostojeće adrese (noindex)
 robots.txt         pravi ga scripts/prerender.js
 sitemap.xml        pravi ga scripts/prerender.js
 vercel.json        izgradnja (scripts/build.js -> dist/), sigurnosna zaglavlja, preusmjerenje /index.html na / i keširanje
-firestore.rules    pravila za Firestore: troškovi samo vlasniku, sadržaj stranice javno čitanje
+firestore.rules    pravila za Firestore: CRM i radna verzija samo vlasniku, objavljeni sadržaj javno čitanje
 admin/             admin (index.html) i CRM (crm.html), js/ i admin.css
 api/objavi.js      Vercel funkcija za dugme Objavi
 css/styles.css     izgled i animacije obje stranice, s fontovima

@@ -175,7 +175,7 @@ export function preuzmiExcel(redovi) {
     if (c.tip === 'datum') return v ? v.split('-').reverse().join('.') : '';
     if (c.prikaz) return c.prikaz(v);
     const t = String(v ?? '');
-    return /^[=+@]/.test(t) ? ` ${t}` : t;
+    return /^[=+\-@\t\r]/.test(t) ? ` ${t}` : t; // da Excel tekst ne izvrši kao formulu
   };
   const polje = (t) => (/[;"\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t);
   const linije = [KOLONE.map((c) => c.naslov)];

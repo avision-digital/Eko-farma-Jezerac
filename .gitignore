@@ -1,4 +1,14 @@
 dist/
 .vercel/
-# Izvoz iz Accessa sadrži podatke kupaca: nikad u repo.
+# Izvozi i rezervne kopije sadrže podatke kupaca: nikad u repo.
 troskovi*.json
+fakture*.json
+crm-kopija-*.json
+crm-prije-vracanja-*.json
+finansije-*.csv
+*.mdb
+*.accdb
+# Tajne (deploy hook, ključevi servisnih naloga)
+.env*
+*service-account*.json
+*-firebase-adminsdk-*.json

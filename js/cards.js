@@ -6,6 +6,8 @@
   'use strict';
 
   const money = (n) => `${Number.isInteger(n) ? n : n.toFixed(2).replace('.', ',')} KM`;
+  // Naziv, oznaka i opis dolaze iz admina: upisuju se kao tekst, ne kao HTML.
+  const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (z) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[z]);
   const perEgg = (p) => `${(p.price / p.eggs).toFixed(2).replace('.', ',')} KM po jajetu`;
 
   /* ---------- Crtež školjke s jajima ---------- */
@@ -37,27 +39,27 @@
   /* ---------- Kartice proizvoda ---------- */
 
   function stepperMarkup(p, { hidden = false } = {}) {
-    return `<div class="stepper" role="group" aria-label="Količina: ${p.name}" data-stepper${hidden ? ' hidden' : ''}>
-      <button type="button" data-step="-1" aria-label="Smanji količinu: ${p.name}">−</button>
-      <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" value="0" aria-label="Količina: ${p.name}" data-qty>
-      <button type="button" data-step="1" aria-label="Povećaj količinu: ${p.name}">+</button>
+    return `<div class="stepper" role="group" aria-label="Količina: ${esc(p.name)}" data-stepper${hidden ? ' hidden' : ''}>
+      <button type="button" data-step="-1" aria-label="Smanji količinu: ${esc(p.name)}">−</button>
+      <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" value="0" aria-label="Količina: ${esc(p.name)}" data-qty>
+      <button type="button" data-step="1" aria-label="Povećaj količinu: ${esc(p.name)}">+</button>
     </div>`;
   }
 
   // Kartica kreće sa praznom korpom: vidi se "Dodaj u korpu", a brojač je skriven.
   const cardMarkup = (p) => `
-    <article class="pcard" data-product="${p.id}">
+    <article class="pcard" data-product="${esc(p.id)}">
       <div class="pcard-media">
         ${trayMarkup(p)}
-        <span class="pcard-badge">${p.badge}</span>
+        <span class="pcard-badge">${esc(p.badge)}</span>
         <span class="pcard-count" aria-hidden="true" data-badge hidden></span>
       </div>
       <div class="pcard-body">
-        <h2>${p.name}</h2>
-        <p class="pcard-desc">${p.desc}</p>
+        <h2>${esc(p.name)}</h2>
+        <p class="pcard-desc">${esc(p.desc)}</p>
         <p class="pcard-price">${money(p.price)}<small>${perEgg(p)}</small></p>
         <div class="pcard-action">
-          <button class="btn btn-wide" type="button" data-add>Dodaj u korpu<span class="sr-only">: ${p.name}</span></button>
+          <button class="btn btn-wide" type="button" data-add>Dodaj u korpu<span class="sr-only">: ${esc(p.name)}</span></button>
           ${stepperMarkup(p, { hidden: true })}
         </div>
       </div>
@@ -73,6 +75,7 @@
 
   root.FarmaCards = {
     money,
+    esc,
     perEgg,
     stepperMarkup,
     cardsMarkup: (products) => products.map(cardMarkup).join(''),

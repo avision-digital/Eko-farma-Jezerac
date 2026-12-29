@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Admin | Eko farma "Jezerac"</title>
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png?v=3">
-  <link rel="stylesheet" href="/admin/admin.css?v=25">
+  <link rel="stylesheet" href="/admin/admin.css?v=26">
 </head>
 <body>
   <main class="login" data-login hidden>
@@ -16,6 +16,7 @@
       <p>Prijavite se nalogom vlasnika.</p>
       <div class="field"><label for="email">E-mail</label><input class="input" id="email" type="email" autocomplete="username" required></div>
       <div class="field"><label for="lozinka">Lozinka</label><input class="input" id="lozinka" type="password" autocomplete="current-password" required></div>
+      <label class="login-ostani"><input type="checkbox" id="ostani"><span>Ostani prijavljen na ovom uređaju<small>Samo na svom računaru ili telefonu. Bez kvačice odjava je automatska poslije 30 minuta bez rada.</small></span></label>
       <button class="btn btn-wide" type="submit">Prijava</button>
       <p class="form-error" role="alert" data-login-error></p>
       <p class="note" data-proba-note hidden>Probni način: Firebase još nije podešen, podaci se čuvaju samo u ovom pregledniku. Upišite bilo koji e-mail i lozinku.</p>
@@ -158,6 +159,6 @@
   </dialog>
 
   <script src="/js/config.js"></script>
-  <script type="module" src="/admin/js/admin.js?v=12"></script>
+  <script type="module" src="/admin/js/admin.js?v=13"></script>
 </body>
 </html>

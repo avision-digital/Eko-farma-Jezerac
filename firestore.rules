@@ -14,14 +14,19 @@ service cloud.firestore {
     }
 
     // Fakture (CRM): mjeseci, kupci, artikli i postavke faktura, samo vlasnik.
+    // Cijeli mjesec se ne može obrisati odjednom (CRM briše samo pojedinačne nefiskalizovane fakture).
     match /fakture/{dokument} {
-      allow read, write: if vlasnik();
+      allow read, create, update: if vlasnik();
     }
 
-    // Sadržaj stranice i fotografije su ionako javni na stranici: čita ih izgradnja pri objavi.
-    match /sadrzaj/{dokument} {
+    // Objavljeni sadržaj i fotografije su ionako javni na stranici: čita ih izgradnja pri objavi.
+    match /sadrzaj/objava {
       allow read: if true;
       allow write: if vlasnik();
+    }
+    // Radna verzija iz admina (još neobjavljene izmjene): samo vlasnik.
+    match /sadrzaj/{dokument} {
+      allow read, write: if vlasnik();
     }
     match /fotografije/{mjesto} {
       allow read: if true;

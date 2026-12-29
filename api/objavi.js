@@ -39,8 +39,9 @@ async function provjeriToken(token, projectId) {
     zaglavlje = JSON.parse(Buffer.from(h, 'base64url'));
     sadrzaj = JSON.parse(Buffer.from(p, 'base64url'));
   } catch { return null; }
-  if (zaglavlje.alg !== 'RS256') return null;
-  const pem = (await certifikati())[zaglavlje.kid];
+  if (zaglavlje?.alg !== 'RS256' || !sadrzaj) return null;
+  const svi = await certifikati();
+  const pem = Object.hasOwn(svi, zaglavlje.kid) ? svi[zaglavlje.kid] : null;
   if (!pem) return null;
   const kljuc = new crypto.X509Certificate(pem).publicKey;
   if (!crypto.verify('sha256', Buffer.from(`${h}.${p}`), kljuc, Buffer.from(potpis, 'base64url'))) return null;

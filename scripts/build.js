@@ -19,7 +19,7 @@ const { execFileSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
-const JAVNO = ['index.html', 'webshop.html', 'privatnost.html', 'favicon.ico', 'robots.txt', 'sitemap.xml', 'css', 'js', 'assets', 'admin'];
+const JAVNO = ['index.html', 'webshop.html', 'privatnost.html', '404.html', 'favicon.ico', 'robots.txt', 'sitemap.xml', 'css', 'js', 'assets', 'admin'];
 const STRANICE = ['index.html', 'webshop.html', 'privatnost.html'];
 
 /* ---------- Pomoćno ---------- */
@@ -63,9 +63,8 @@ const polja = (f = {}) => Object.fromEntries(Object.entries(f).map(([k, v]) => [
 
 async function izFirestorea(projectId) {
   const baza = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents`;
-  // Zadnja objavljena verzija (dugme "Objavi" u adminu); stariji sadržaj bez nje: radna verzija.
-  let r = await fetch(`${baza}/sadrzaj/objava`);
-  if (r.status === 404) r = await fetch(`${baza}/sadrzaj/stranica`);
+  // Zadnja objavljena verzija (dugme "Objavi" u adminu). Radna verzija (sadrzaj/stranica) nije javna.
+  const r = await fetch(`${baza}/sadrzaj/objava`);
   if (r.status === 404) return { sadrzaj: null, fotografije: [] };
   if (!r.ok) throw new Error(`Firestore sadrzaj: ${r.status} ${await r.text()}`);
   const sadrzaj = polja((await r.json()).fields);

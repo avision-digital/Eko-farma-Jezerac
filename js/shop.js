@@ -34,7 +34,7 @@
   const eggCount = () => lines().reduce((sum, p) => sum + p.eggs * qtyOf(p.id), 0);
   const itemCount = () => lines().reduce((sum, p) => sum + qtyOf(p.id), 0);
 
-  const { money, perEgg, stepperMarkup, cardsMarkup, productsKey } = window.FarmaCards;
+  const { money, esc, perEgg, stepperMarkup, cardsMarkup, productsKey } = window.FarmaCards;
   const shellsLabel = (n) => {
     if (n % 10 === 1 && n % 100 !== 11) return `${n} školjka`;
     if (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) return `${n} školjke`;
@@ -111,10 +111,10 @@
       if (!row) {
         row = document.createElement('li');
         row.dataset.row = p.id;
-        row.innerHTML = `<span class="cart-name">${p.name}<small>${p.desc} · ${money(p.price)}</small></span>
+        row.innerHTML = `<span class="cart-name">${esc(p.name)}<small>${esc(p.desc)} · ${money(p.price)}</small></span>
           <b data-row-price></b>
           ${stepperMarkup(p)}
-          <button class="cart-remove" type="button" data-remove aria-label="Ukloni: ${p.name}" data-tip="Ukloni"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg></button>`;
+          <button class="cart-remove" type="button" data-remove aria-label="Ukloni: ${esc(p.name)}" data-tip="Ukloni"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg></button>`;
         rows.set(p.id, row);
       }
       const next = current[index + 1] ? rows.get(current[index + 1].id) : null;
