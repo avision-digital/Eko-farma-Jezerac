@@ -279,6 +279,7 @@ export function napraviTabelu({ grid, wrap, pozadina, status, potvrdi, naAnalizu
     }
   }
   function uklopi() {
+    dno.style.setProperty('--zb-sir', `${dno.querySelector('.zb-kol.zb-isplata').getBoundingClientRect().width}px`); // Ukupan iznos je iste širine
     let vel = 17;
     for (const c of KOLONE) {
       if (!c.zbir || !najsire[c.k]) continue;

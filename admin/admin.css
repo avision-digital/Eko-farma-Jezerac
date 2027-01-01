@@ -162,7 +162,7 @@ html.u-tabeli, html.u-tabeli body { height: 100%; overflow: hidden; overscroll-b
 /* Dno Finansija: zbirovi u obojenim karticama. Red je dio tabele (isti --cols kao redovi) i zalijepljen za dno, pa se u stranu
    pomjera zajedno s kolonama. Kartice su šire od kolona: srednja (Plaćeno) je skoro tri kolone, a susjedne samo ćoškom (--cosak)
    zađu pod svoju kolonu. Strelica stoji u samoj koloni, pa uvijek pokazuje na nju. Hujdur i Fulurija su jednake širine.
-   --raz je razmak između svih kartica i od rubova, isti na svakom ekranu. Veličinu cifara (--zb-vel) računa tabela.js. */
+   --raz je razmak između kartica i od rubova, isti na svakom ekranu; samo je ispred Ukupnog iznosa prazno koliko ostane. Veličinu cifara (--zb-vel) i širinu kartice Plaćeno (--zb-sir) računa tabela.js. */
 .g-foot { --raz: 8px; --cosak: 24px; --kalk: 52px; position: sticky; bottom: 0; z-index: 3; flex: none; margin-top: auto; background: var(--mint); box-shadow: 0 -1px 0 #c3d1a6, 0 -10px 22px rgb(28 71 39 / .08); cursor: default; }
 .g-foot .g-row { height: 76px; }
 .zb-blok { display: flex; grid-row: 1; gap: var(--raz); min-width: 0; padding: 14px 0 10px; }
@@ -171,7 +171,7 @@ html.u-tabeli, html.u-tabeli body { height: 100%; overflow: hidden; overscroll-b
 .zb-sredina { margin-inline: calc(var(--cosak) * -1); }
 .zb-par { margin: 0 var(--raz) 0 calc(var(--cosak) + var(--raz)); }
 .g-foot .zb { height: 100%; }
-.g-foot .zb-stavki { flex: 1 1 0; min-width: max-content; }
+.g-foot .zb-stavki { flex: 0 1000 calc(var(--zb-sir, 176px) * 1.5); min-width: max-content; }
 .g-foot .zb-stavki b { font-size: 1.1rem; }
 .g-foot .zb-kol { flex: 1 1 0; gap: 3px; min-width: 0; padding: 0 8px; background: var(--k-boja); box-shadow: 0 3px 9px rgb(28 71 39 / .2); }
 .g-foot .zb-kol small { max-width: 100%; overflow: hidden; color: var(--k-slova); font-size: .76rem; font-weight: 700; opacity: .88; text-overflow: ellipsis; }
@@ -180,7 +180,7 @@ html.u-tabeli, html.u-tabeli body { height: 100%; overflow: hidden; overscroll-b
 .g-foot .zb-isplata { --k-boja: var(--green); --k-slova: #fff; }
 .g-foot .zb-nije { --k-boja: var(--orange); --k-slova: var(--ink); }
 .g-foot :is(.zb-iz1, .zb-iz2, .zb-iz3) { --k-boja: #aec97d; --k-slova: #10301a; }
-.g-foot .zb-kol.zb-iznos { min-width: 90px; }
+.g-foot .zb-kol.zb-iznos { flex: 0 1 var(--zb-sir, 176px); min-width: 90px; margin-left: auto; } /* širok kao Plaćeno; višak prostora ostaje do Stavki */
 .zb-strelica { grid-row: 1; align-self: start; justify-self: center; width: 18px; height: 10px; margin-top: 6px; background: var(--k-boja); clip-path: polygon(50% 0, 100% 100%, 0 100%); pointer-events: none; }
 .zb-strelica:is(.zb-iznos, .zb-iz1) { justify-self: start; margin-left: 2px; }
 .zb-strelica.zb-nije { justify-self: end; margin-right: 2px; }
@@ -624,7 +624,6 @@ input.input { touch-action: pan-y pinch-zoom; }
   .zbirovi { min-height: 68px; padding: 0 76px 0 8px; }
   .zb { height: 46px; }
   .zb-btn { height: 46px; }
-  .g-foot .zb-stavki { flex: none; } /* da se na početku vidi i Ukupno */
   .kalk-fab { right: 12px; bottom: 8px; }
   .kalk { right: 8px; left: 8px; bottom: 68px; width: auto; max-width: 360px; margin-left: auto; }
 }
