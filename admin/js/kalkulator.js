@@ -8,7 +8,7 @@ const MAX_CIFARA = 16;
 const ZNAK = { '+': '+', '-': '−', '*': '×', '/': '÷' };
 const r16 = (n) => Number(n.toPrecision(16));
 
-const IKONA = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="2.5" width="15" height="19" rx="3"/><rect x="7.5" y="5.5" width="9" height="4" rx="1"/><path d="M8 12.5h.01M12 12.5h.01M16 12.5h.01M8 15.5h.01M12 15.5h.01M16 15.5h.01M8 18.5h.01M12 18.5h.01M16 18.5h.01" stroke-width="2.2"/></svg>';
+export const KALK_IKONA = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="2.5" width="15" height="19" rx="3"/><rect x="7.5" y="5.5" width="9" height="4" rx="1"/><path d="M8 12.5h.01M12 12.5h.01M16 12.5h.01M8 15.5h.01M12 15.5h.01M16 15.5h.01M8 18.5h.01M12 18.5h.01M16 18.5h.01" stroke-width="2.2"/></svg>';
 const SAT = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
 const KANTA = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10.5 11v5.5M13.5 11v5.5"/></svg>';
 
@@ -53,7 +53,7 @@ export function napraviKalkulator() {
   fab.title = 'Kalkulator';
   fab.setAttribute('aria-label', 'Kalkulator');
   fab.setAttribute('aria-expanded', 'false');
-  fab.innerHTML = IKONA;
+  fab.innerHTML = KALK_IKONA;
   fab.hidden = true;
 
   const el = document.createElement('section');
@@ -368,10 +368,16 @@ export function napraviKalkulator() {
     el.hidden = !da;
     fab.setAttribute('aria-expanded', String(da));
     fab.classList.toggle('is-open', da);
+    document.querySelectorAll('[data-kalk]').forEach((b) => { b.setAttribute('aria-expanded', String(da)); b.classList.toggle('is-open', da); });
     if (da) { crtaj(); el.focus({ preventScroll: true }); }
   }
   fab.addEventListener('click', () => otvori(el.hidden));
-  $('[data-zatvori]').addEventListener('click', () => { otvori(false); fab.focus(); });
+  // U Finansijama je dugme u dnu tabele (data-kalk), jer je dolje desno kartica zadnje kolone.
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-kalk]')) otvori(el.hidden); });
+  $('[data-zatvori]').addEventListener('click', () => {
+    otvori(false);
+    [fab, ...document.querySelectorAll('[data-kalk]')].find((b) => b.offsetParent || getComputedStyle(b).position === 'fixed' && b.offsetWidth)?.focus({ preventScroll: true });
+  });
 
   crtaj();
   return {

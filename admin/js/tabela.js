@@ -1,16 +1,16 @@
 /*
  * Tabela troškova: ista kao kontinuirana forma "troskovi" u Accessu.
  * Iste kolone istim redom, padajući filter ispod naslova svake kolone, upis direktno u red (novi red je uvijek na dnu),
- * zbirovi u karticama ispod tabele, liste s dopunjavanjem za opis, konto, dobavljača, način isplate i vrstu,
+ * zbirovi u karticama tačno ispod svojih kolona (red zalijepljen za dno tabele), liste s dopunjavanjem za opis, konto, dobavljača, način isplate i vrstu,
  * kalendar za datum. Svaka izmjena polja odmah se sprema; dugmadi za spremanje nema.
  */
 import { POLJA, noviRed, noviId, mjesecOd } from './podaci.js';
-import { KOLONE, otvoreno, vrijednost, tekstCelije, vrstaOd, vrstaNaziv, VRSTE, VRSTA_OZNAKA } from './kolone.js';
+import { KOLONE, kolona, otvoreno, vrijednost, tekstCelije, vrstaOd, vrstaNaziv, VRSTE, VRSTA_OZNAKA } from './kolone.js';
 import { rasporedi, objasnjenje, objasnjenjeTekst } from './podmirenje.js';
 import { FilterMeni, samoDug, prazanFilter, provjera, aktivan, opisFiltera } from './filteri.js';
 import { KalendarPolje } from './kalendar.js';
+import { KALK_IKONA } from './kalkulator.js';
 import { prikaziDatum, unesiDatum, broj, km, cijeli, unesiBroj, escapeHtml } from './format.js';
-import { pratiSkrol } from './ui.js';
 
 export { KOLONE } from './kolone.js';
 
@@ -121,7 +121,27 @@ class Combo {
 
 /* ---------- Tabela ---------- */
 
-export function napraviTabelu({ grid, wrap, zbirEl, pozadina, status, potvrdi, naAnalizu }) {
+/* ---------- Dno tabele: zbirovi ---------- */
+
+// Kartice su šire od kolona, ali strelica svake je ispod njene kolone: dno ima isti raspored kolona kao redovi, a kartica
+// ćoškom zađe u svoju kolonu (admin.css, --cosak). Zato se ne raziđu ni na jednoj širini, ni kad se tabela pomjera u stranu.
+// Prazan prostor lijevo popune kalkulator, broj stavki i dugmad za filter.
+function dnoHtml() {
+  const kartica = (k, naziv = kolona(k).naslov) => `<span class="zb zb-kol zb-${k}" data-k="${k}"><small>${naziv}</small><b data-zb="${k}"></b></span>`;
+  // Redni broj kolone u rasporedu: prva je siva (22px), pa je za dva veći.
+  const n = (k) => KOLONE.findIndex((c) => c.k === k) + 2;
+  const blok = (klasa, od, doK, sadrzaj) => `<div class="zb-blok ${klasa}" role="gridcell" style="grid-column: ${od ? n(od) : 1} / ${n(doK) + 1}">${sadrzaj}</div>`;
+  return `<div class="g-foot" data-zbirovi role="rowgroup" aria-label="Zbirovi prikazanih stavki"><div class="g-row" role="row">
+      <div class="zb-kalk-mjesto" role="gridcell"><button type="button" class="zb-kalk" data-kalk title="Kalkulator" aria-label="Kalkulator" aria-expanded="false">${KALK_IKONA}<span>Kalkulator</span></button></div>
+      ${blok('zb-lijevo', null, 'cjn', `<span class="zb zb-stavki"><small>Stavki</small><b data-zb="n"></b></span><span class="zb-akcije" data-zb-akcije></span>${kartica('iznos', 'Ukupan iznos')}`)}
+      ${blok('zb-tri', 'iznos', 'nije', kartica('isplata'))}
+      ${blok('zb-sredina', 'tdk', 'nisp', kartica('nije') + kartica('iz1'))}
+      ${blok('zb-par', 'iz1', 'iz3', kartica('iz2') + kartica('iz3'))}
+      ${KOLONE.filter((c) => c.zbir).map((c) => `<i class="zb-strelica zb-${c.k}" style="grid-column: ${n(c.k)}" aria-hidden="true"></i>`).join('')}
+    </div><span class="zb-mjera" data-mjera aria-hidden="true"></span></div>`;
+}
+
+export function napraviTabelu({ grid, wrap, pozadina, status, potvrdi, naAnalizu }) {
   const combo = new Combo();
   const kalendar = new KalendarPolje();
   const meni = new FilterMeni();
@@ -138,20 +158,25 @@ export function napraviTabelu({ grid, wrap, zbirEl, pozadina, status, potvrdi, n
 
   // Kolone popune širinu ekrana, bez horizontalnog skrola; skrol se pojavi tek ispod zbira najmanjih širina.
   // --skala (admin.css) smanji najmanje širine na manjim ekranima, zajedno sa slovima.
+  // --sire je 1 na ekranima od 1340px: tada se dodaje "sire".
   // --mob je 1 na mobitelu: tada vrijede širine "mob" (tabela se tamo ionako skrola u stranu).
-  const najmanje = (c) => `calc((${c.min}px + ${(c.mob ?? c.min) - c.min}px * var(--mob)) * var(--skala))`;
+  const najmanje = (c) => `calc((${c.min}px + ${(c.mob ?? c.min) - c.min}px * var(--mob)) * var(--skala) + ${c.sire ?? 0}px * var(--sire))`;
   const cols = `22px ${KOLONE.map((c) => `minmax(${najmanje(c)}, ${c.w}fr)`).join(' ')}`;
   grid.style.setProperty('--cols', cols);
   const zbir = (f) => KOLONE.reduce((s, c) => s + f(c), 0);
-  grid.style.minWidth = `calc(22px + (${zbir((c) => c.min)}px + ${zbir((c) => (c.mob ?? c.min) - c.min)}px * var(--mob)) * var(--skala))`;
+  grid.style.minWidth = `calc(22px + (${zbir((c) => c.min)}px + ${zbir((c) => (c.mob ?? c.min) - c.min)}px * var(--mob)) * var(--skala) + ${zbir((c) => c.sire ?? 0)}px * var(--sire))`;
   grid.innerHTML = `
     <div class="g-head" role="rowgroup">
       <div class="g-row g-titles" role="row"><div class="g-cell sel"></div>${KOLONE.map((c) => `<div class="g-cell" role="columnheader">${c.naslov}</div>`).join('')}</div>
       <div class="g-row g-filter" role="row"><div class="g-cell sel"></div>${KOLONE.map((c) => `<div class="g-cell"><button type="button" class="f-btn" data-filter="${c.k}" aria-haspopup="dialog" aria-label="Filter: ${c.naslov}" title="Filter: ${c.naslov}"><span>Sve</span></button></div>`).join('')}</div>
     </div>
-    <div class="g-body" role="rowgroup" data-body></div>`;
+    <div class="g-body" role="rowgroup" data-body></div>
+    ${dnoHtml()}
+    <div class="g-sjaj" data-sjaj aria-hidden="true"></div>`;
   const body = grid.querySelector('[data-body]');
   const head = grid.querySelector('.g-head');
+  const dno = grid.querySelector('[data-zbirovi]');
+  const sjaj = grid.querySelector('[data-sjaj]');
   const editor = document.createElement('input');
   editor.className = 'editor';
   editor.autocomplete = 'off';
@@ -179,11 +204,6 @@ export function napraviTabelu({ grid, wrap, zbirEl, pozadina, status, potvrdi, n
   document.body.append(obavijest);
   let obavijestTimer = 0;
   const obrisani = []; // obrisani redovi dok je CRM otvoren; Vrati vraća zadnji
-
-  // Zbirovi: traka kartica u okviru koji pokazuje sjenu kad ima još kartica lijevo ili desno.
-  zbirEl.innerHTML = '<div class="skrol-okvir zb-okvir"><div class="zb-traka"></div></div>';
-  const zbTraka = zbirEl.querySelector('.zb-traka');
-  const zbSjene = pratiSkrol(zbirEl.firstElementChild, zbTraka);
 
   // Mobitel / tablet (dodir): polje se ne otvara samo, Enter završava unos.
   const naDodir = () => window.matchMedia('(pointer: coarse)').matches;
@@ -233,16 +253,59 @@ export function napraviTabelu({ grid, wrap, zbirEl, pozadina, status, potvrdi, n
     }
     const n = prikaz.length - 1;
     const filtrirano = Object.keys(filteri).length > 0;
-    // Kartice su u jednom redu; kad ne stanu (mobitel), traka se skrola vodoravno.
-    zbTraka.innerHTML = `
-      <span class="zb"><small>Stavki</small><b>${filtrirano ? `${cijeli(n)} od ${cijeli(svi.length)}` : cijeli(n)}</b></span>
-      ${KOLONE.filter((c) => c.zbir).map((c) => `<span class="zb"><small>${c.k === 'iznos' ? 'Ukupan iznos' : c.naslov}</small><b>${km(sume[c.k])}</b></span>`).join('')}
-      ${obrisani.length ? `<button type="button" class="zb-btn zb-btn-vrati" data-vrati title="Vrati zadnji obrisani red">${VRATI_IKONA}Vrati obrisano${obrisani.length > 1 ? ` (${obrisani.length})` : ''}</button>` : ''}
-      ${filtrirano ? '<button type="button" class="zb-btn" data-analiza>Analitika za ovo</button><button type="button" class="zb-btn zb-btn-x" data-ponisti-sve>Poništi filtere</button>' : ''}`;
-    zbSjene();
+    dno.querySelector('[data-zb="n"]').textContent = filtrirano ? `${cijeli(n)} od ${cijeli(svi.length)}` : cijeli(n);
+    for (const [k, v] of Object.entries(sume)) {
+      const el = dno.querySelector(`[data-zb="${k}"]`);
+      el.textContent = km(v);
+      el.parentElement.title = `${kolona(k).naslov}, zbir prikazanih stavki: ${km(v)} KM`;
+    }
+    dno.querySelector('[data-zb-akcije]').innerHTML = `
+      ${obrisani.length ? `<button type="button" class="zb-btn zb-btn-vrati" data-vrati title="Vrati zadnji obrisani red" aria-label="Vrati obrisano">${VRATI_IKONA}<span>Vrati<span class="zb-duze"> obrisano</span>${obrisani.length > 1 ? ` (${obrisani.length})` : ''}</span></button>` : ''}
+      ${filtrirano ? '<button type="button" class="zb-btn" data-analiza title="Analitika za ovo">Analitika<span class="zb-duze"> za ovo</span></button><button type="button" class="zb-btn zb-btn-x" data-ponisti-sve title="Poništi filtere">Poništi<span class="zb-krace"> filtere</span></button>' : ''}`;
+    dno.classList.toggle('ima-obrisano', filtrirano && obrisani.length > 0); // na užem ekranu kraći natpisi
+    izmjeri();
+    uklopi();
   }
 
-  zbirEl.addEventListener('click', (e) => {
+  // Sve kartice imaju istu veličinu cifara: najveću s kojom svaki zbir stane u svoju karticu.
+  // Pamti se najveća širina, da se cifre ne povećavaju i smanjuju sa svakim filterom.
+  const najsire = {};
+  function izmjeri() {
+    const mjera = dno.querySelector('[data-mjera]');
+    for (const c of KOLONE) {
+      if (!c.zbir) continue;
+      mjera.textContent = dno.querySelector(`[data-zb="${c.k}"]`).textContent;
+      najsire[c.k] = Math.max(najsire[c.k] || 0, mjera.getBoundingClientRect().width / 100);
+    }
+  }
+  function uklopi() {
+    let vel = 17;
+    for (const c of KOLONE) {
+      if (!c.zbir || !najsire[c.k]) continue;
+      const kartica = dno.querySelector(`[data-zb="${c.k}"]`).parentElement;
+      const st = getComputedStyle(kartica);
+      const mjesta = kartica.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight);
+      if (mjesta > 0) vel = Math.min(vel, mjesta / najsire[c.k]);
+    }
+    dno.style.setProperty('--zb-vel', `${Math.max(9, Math.floor(vel * 10) / 10)}px`);
+  }
+  new ResizeObserver(uklopi).observe(dno);
+  // Kad se tabela pomjeri u stranu (mobitel), uz kalkulator se pojavi sjena.
+  wrap.addEventListener('scroll', () => dno.classList.toggle('je-pomjeren', wrap.scrollLeft > 2), { passive: true });
+  document.fonts?.ready.then(() => { for (const k of Object.keys(najsire)) delete najsire[k]; izmjeri(); uklopi(); });
+
+  // Miš na kartici: cijela njena kolona se blago istakne.
+  const istakni = (kartica) => {
+    sjaj.classList.toggle('is-on', !!kartica);
+    if (!kartica) return;
+    const naslov = head.querySelectorAll('.g-titles .g-cell')[KOLONE.findIndex((c) => c.k === kartica.dataset.k) + 1];
+    sjaj.style.left = `${naslov.offsetLeft}px`;
+    sjaj.style.width = `${naslov.offsetWidth}px`;
+  };
+  dno.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') istakni(e.target.closest('.zb-kol')); });
+  dno.addEventListener('pointerleave', () => istakni(null));
+
+  dno.addEventListener('click', (e) => {
     if (e.target.closest('[data-ponisti-sve]')) {
       for (const k of Object.keys(filteri)) delete filteri[k];
       osvjeziFilterDugmad();
@@ -326,7 +389,7 @@ export function napraviTabelu({ grid, wrap, zbirEl, pozadina, status, potvrdi, n
     const headH = head.offsetHeight;
     const top = headH + i * ROW;
     if (top < wrap.scrollTop + headH) wrap.scrollTop = top - headH;
-    else if (top + ROW > wrap.scrollTop + wrap.clientHeight) wrap.scrollTop = top + ROW - wrap.clientHeight;
+    else if (top + ROW > wrap.scrollTop + wrap.clientHeight - dno.offsetHeight) wrap.scrollTop = top + ROW - wrap.clientHeight + dno.offsetHeight;
   }
 
   /* ----- Uređivanje ----- */

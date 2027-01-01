@@ -118,7 +118,7 @@ input[type="search"]::-webkit-search-cancel-button { appearance: none; width: 24
 .grid-wrap { position: relative; flex: 1; overflow: auto; overscroll-behavior: contain; background: var(--white); }
 /* Tab Troškovi: stranica se ne pomjera ni na kraju tabele, skrola se samo tabela. */
 html.u-tabeli, html.u-tabeli body { height: 100%; overflow: hidden; overscroll-behavior: none; }
-.grid { --skala: 1; --mob: 0; position: relative; width: 100%; }
+.grid { --skala: 1; --mob: 0; --sire: 0; position: relative; display: flex; flex-direction: column; width: 100%; min-height: 100%; }
 .g-row { display: grid; grid-template-columns: var(--cols); height: var(--row); }
 .g-head { position: sticky; top: 0; z-index: 3; background: var(--beige); box-shadow: 0 1px 0 var(--line); }
 .g-head .g-row { height: auto; }
@@ -134,6 +134,7 @@ html.u-tabeli, html.u-tabeli body { height: 100%; overflow: hidden; overscroll-b
 .f-btn:focus-visible { outline: 0; border-color: var(--orange); box-shadow: 0 0 0 2px rgb(232 134 43 / .45); }
 .f-btn.is-open::after { transform: translateY(3px) rotate(-135deg); }
 .f-btn.is-on { border-color: var(--orange); background: #fff1e2; color: var(--ink); font-weight: 700; }
+.g-head, .g-body { flex: none; }
 .g-body { position: relative; }
 .g-body .g-row { position: absolute; left: 0; right: 0; }
 .g-body .g-row.odd .g-cell { background: #fbf8f2; }
@@ -158,7 +159,53 @@ html.u-tabeli, html.u-tabeli body { height: 100%; overflow: hidden; overscroll-b
 .g-cell.num .editor { text-align: right; }
 .g-cell .editor.s-listom { padding-right: 13px; background-position: right 3px center !important; background-size: 8px 6px !important; }
 
-/* Zbirovi prikazanih stavki: kartice u jednom redu preko cijele širine ispod tabele; desno je dugme kalkulatora.
+/* Dno Finansija: zbirovi u obojenim karticama. Red je dio tabele (isti --cols kao redovi) i zalijepljen za dno, pa se u stranu
+   pomjera zajedno s kolonama. Kartice su šire od kolona: srednja (Plaćeno) je skoro tri kolone, a susjedne samo ćoškom (--cosak)
+   zađu pod svoju kolonu. Strelica stoji u samoj koloni, pa uvijek pokazuje na nju. Hujdur i Fulurija su jednake širine.
+   --raz je razmak između svih kartica i od rubova, isti na svakom ekranu. Veličinu cifara (--zb-vel) računa tabela.js. */
+.g-foot { --raz: 8px; --cosak: 24px; --kalk: 52px; position: sticky; bottom: 0; z-index: 3; flex: none; margin-top: auto; background: var(--mint); box-shadow: 0 -1px 0 #c3d1a6, 0 -10px 22px rgb(28 71 39 / .08); cursor: default; }
+.g-foot .g-row { height: 76px; }
+.zb-blok { display: flex; grid-row: 1; gap: var(--raz); min-width: 0; padding: 14px 0 10px; }
+.zb-lijevo { margin-right: calc(var(--cosak) * -1); padding-left: calc(var(--kalk) + 2 * var(--raz)); }
+.zb-tri { margin-inline: calc(var(--cosak) + var(--raz)); }
+.zb-sredina { margin-inline: calc(var(--cosak) * -1); }
+.zb-par { margin: 0 var(--raz) 0 calc(var(--cosak) + var(--raz)); }
+.g-foot .zb { height: 100%; }
+.g-foot .zb-stavki { flex: 1 1 0; min-width: max-content; }
+.g-foot .zb-stavki b { font-size: 1.1rem; }
+.g-foot .zb-kol { flex: 1 1 0; gap: 3px; min-width: 0; padding: 0 8px; background: var(--k-boja); box-shadow: 0 3px 9px rgb(28 71 39 / .2); }
+.g-foot .zb-kol small { max-width: 100%; overflow: hidden; color: var(--k-slova); font-size: .76rem; font-weight: 700; opacity: .88; text-overflow: ellipsis; }
+.g-foot .zb-kol b { color: var(--k-slova); font-size: var(--zb-vel, 14px); font-weight: 700; letter-spacing: -.015em; }
+.g-foot .zb-iznos { --k-boja: var(--forest); --k-slova: #fff; }
+.g-foot .zb-isplata { --k-boja: var(--green); --k-slova: #fff; }
+.g-foot .zb-nije { --k-boja: var(--orange); --k-slova: var(--ink); }
+.g-foot :is(.zb-iz1, .zb-iz2, .zb-iz3) { --k-boja: #aec97d; --k-slova: #10301a; }
+.g-foot .zb-kol.zb-iznos { min-width: 90px; }
+.zb-strelica { grid-row: 1; align-self: start; justify-self: center; width: 18px; height: 10px; margin-top: 6px; background: var(--k-boja); clip-path: polygon(50% 0, 100% 100%, 0 100%); pointer-events: none; }
+.zb-strelica:is(.zb-iznos, .zb-iz1) { justify-self: start; margin-left: 2px; }
+.zb-strelica.zb-nije { justify-self: end; margin-right: 2px; }
+.zb-strelica.zb-iz2 { justify-self: start; margin-left: 12px; }
+.zb-mjera { position: fixed; top: 0; left: 0; visibility: hidden; letter-spacing: -.015em; font-size: 100px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; pointer-events: none; }
+@media (max-width: 1499px) { .g-foot .zb-duze { display: none; } .g-foot .zb-btn { padding: 0 12px; } }
+.zb-akcije { display: contents; }
+.g-foot .zb-btn { height: 100%; }
+@media (max-width: 1279px) { .g-foot.ima-obrisano :is(.zb-btn-vrati > span, .zb-krace) { display: none; } }
+@media (max-width: 1119px) { .g-foot .zb-krace { display: none; } .g-foot.ima-obrisano .zb-btn { padding: 0 9px; } }
+/* Kalkulator je prvi i uvijek vidljiv: kad se tabela pomjera u stranu, kartice prolaze iza njega. */
+.zb-kalk-mjesto { position: sticky; left: 0; z-index: 2; display: flex; grid-row: 1; grid-column: 1 / -1; justify-self: start; padding: 14px var(--raz) 10px; background: var(--mint); }
+.zb-kalk-mjesto::after { content: ""; position: absolute; top: 0; bottom: 0; left: 100%; width: 28px; background: linear-gradient(to right, rgb(174 201 125 / .6), rgb(174 201 125 / 0) 20px), linear-gradient(to right, var(--mint), rgb(224 233 207 / 0)); opacity: 0; pointer-events: none; transition: opacity var(--hover-brzi); }
+.g-foot.je-pomjeren .zb-kalk-mjesto::after { opacity: 1; } /* kartice su otišle iza kalkulatora */
+.zb-kalk { display: flex; align-items: center; justify-content: center; gap: 8px; width: var(--kalk); padding: 0; border: 1.5px solid rgb(28 71 39 / .38); border-radius: 11px; background: var(--mint); color: var(--forest); font-size: .9rem; font-weight: 700; cursor: pointer; }
+.zb-kalk svg { flex: none; }
+.zb-kalk span { display: none; }
+.zb-kalk:hover, .zb-kalk.is-open { border-color: var(--orange); background: var(--orange); color: var(--ink); }
+@media (min-width: 1500px) { .g-foot { --kalk: 138px; } .zb-kalk span { display: inline; } }
+html.u-tabeli .kalk-fab { display: none; }
+/* Kolona čija je kartica pod mišem. */
+.g-sjaj { position: absolute; top: 0; bottom: 0; z-index: 4; border-inline: 1.5px solid rgb(232 134 43 / .75); background: rgb(232 134 43 / .1); opacity: 0; pointer-events: none; transition: opacity var(--hover-brzi); }
+.g-sjaj.is-on { opacity: 1; }
+
+/* Traka kartica ispod liste faktura: u jednom redu preko cijele širine; desno je dugme kalkulatora.
    Kad kartice ne stanu (mobitel), traka se skrola vodoravno. */
 .zbirovi { display: flex; align-items: center; min-height: 72px; padding: 0 84px 0 12px; border-top: 1px solid var(--line); background: var(--mint); }
 .zb-traka { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; padding: 10px 0; overflow-x: auto; scrollbar-width: thin; }
@@ -188,9 +235,11 @@ html.u-tabeli, html.u-tabeli body { height: 100%; overflow: hidden; overscroll-b
 .vrati-obavijest button:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
 .zb-btn-x:hover { background: var(--error); color: var(--white); }
 
-/* Laptopi ispod 1260px: sitnija slova i uže kolone, da tabela i dalje stane bez horizontalnog skrola. */
-@media (max-width: 1259px) {
+@media (min-width: 1340px) { .grid { --sire: 1; } }
+/* Laptopi ispod 1280px: sitnija slova i uže kolone, da tabela i dalje stane bez horizontalnog skrola. */
+@media (max-width: 1279px) {
   .grid { --skala: .87; }
+  .g-foot .zb-kol { padding: 0 5px; }
   .g-cell, .g-cell .editor { font-size: .8rem; }
   .g-cell { padding: 0 3px; }
   .g-titles .g-cell { padding: 3px 2px; font-size: .74rem; }
@@ -198,11 +247,12 @@ html.u-tabeli, html.u-tabeli body { height: 100%; overflow: hidden; overscroll-b
   .f-btn { padding: 0 3px 0 5px; font-size: .74rem; }
   .zb { padding: 0 9px; }
 }
-/* Manji ekrani (do 1100px): još malo uže kolone i sitnija slova, i dalje bez horizontalnog skrola. */
-@media (max-width: 1099px) {
-  .grid { --skala: .8; }
+/* Manji ekrani (do 1120px): još malo uže kolone i sitnija slova, i dalje bez horizontalnog skrola. */
+@media (max-width: 1119px) {
+  .grid { --skala: .79; }
+  .g-foot { --kalk: 46px; }
   .g-cell, .g-cell .editor { font-size: .76rem; padding: 0 2px; }
-  .g-titles .g-cell { font-size: .7rem; }
+  .g-titles .g-cell { padding: 3px 1px; font-size: .68rem; }
   .f-btn { padding: 0 2px 0 4px; font-size: .7rem; }
   .f-btn::after { width: 6px; height: 6px; }
   .zbirovi { padding-left: 8px; }
@@ -532,7 +582,7 @@ input.input { touch-action: pan-y pinch-zoom; }
 .kalk-kanta { align-self: flex-end; margin: 4px; }
 
 @media print {
-  .bar, .print-btn, .chips, .fak-dno, .period-od-do, .af-dodaj, .af-x, .af-ponisti, .af-btn::after, .kalk, .kalk-fab, .meni, .kal-pop, .vrati-obavijest { display: none !important; }
+  .bar, .print-btn, .chips, .fak-dno, .g-foot, .period-od-do, .af-dodaj, .af-x, .af-ponisti, .af-btn::after, .kalk, .kalk-fab, .meni, .kal-pop, .vrati-obavijest { display: none !important; }
   .af-chip { border-color: var(--line) !important; }
   body { background: #fff; }
   .pregled { padding: 0; }
@@ -547,7 +597,7 @@ input.input { touch-action: pan-y pinch-zoom; }
 
 /* Mobitel: gore logo, CRM, Admin i Odjava; red ispod su tabovi Finansije, Fakture, Pregled i Kopija. */
 @media (max-width: 760px) {
-  .grid { --mob: 1; }
+  .grid { --mob: 1; --skala: .8; }
   .bar { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "logo desno" "tabovi tabovi"; gap: 8px 10px; padding: 8px 12px 0; }
   .bar-logo { grid-area: logo; }
   .bar-logo img { height: 30px; }
@@ -574,6 +624,7 @@ input.input { touch-action: pan-y pinch-zoom; }
   .zbirovi { min-height: 68px; padding: 0 76px 0 8px; }
   .zb { height: 46px; }
   .zb-btn { height: 46px; }
+  .g-foot .zb-stavki { flex: none; } /* da se na početku vidi i Ukupno */
   .kalk-fab { right: 12px; bottom: 8px; }
   .kalk { right: 8px; left: 8px; bottom: 68px; width: auto; max-width: 360px; margin-left: auto; }
 }

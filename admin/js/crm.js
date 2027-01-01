@@ -32,7 +32,6 @@ const tabela = napraviTabelu({
   pozadina: p,
   status,
   potvrdi,
-  zbirEl: $('[data-zbirovi]'),
   naAnalizu: (filteri) => {
     pregled.postaviFiltere(filteri);
     otvoriTab('pregled');
