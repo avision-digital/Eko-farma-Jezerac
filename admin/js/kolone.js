@@ -41,7 +41,7 @@ export const KOLONE = [
   { k: 'iznos', naslov: 'Iznos', w: 84, min: 74, tip: 'racun', racun: (r) => mul(r.cjn, r.kol), prikaz: fiksno, zbir: true },
   { k: 'isplata', naslov: 'Plaćeno', w: 84, min: 74, tip: 'broj', prikaz: fiksno, zbir: true },
   { k: 'nije', naslov: 'Nije plaćeno', w: 92, min: 92, tip: 'racun', racun: (r) => sub(mul(r.cjn, r.kol), r.isplata), prikaz: fiksno, zbir: true },
-  { k: 'tdk', naslov: 'Konto', w: 124, min: 74, mob: 84, tip: 'combo', max: 50 },
+  { k: 'tdk', naslov: 'Konto', w: 124, min: 74, mob: 84, sire: 7, tip: 'combo', max: 50 },
   { k: 'dob', naslov: 'Dobavljač', w: 170, min: 84, mob: 96, tip: 'combo', max: 50 },
   { k: 'nisp', naslov: 'Način isplate', w: 100, min: 94, mob: 96, tip: 'combo', max: 50 },
   { k: 'iz1', naslov: 'Iz prihoda', w: 96, min: 74, mob: 96, tip: 'broj', prikaz: fiksno, zbir: true },
