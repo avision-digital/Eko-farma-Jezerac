@@ -29,6 +29,7 @@ if (probniNacin) { $('[data-proba-note]').hidden = false; $('[data-proba]').hidd
 const tabela = napraviTabelu({
   grid: $('[data-grid]'),
   wrap: $('[data-grid-wrap]'),
+  zaglavlje: $('[data-filter-akcije]'),
   pozadina: p,
   status,
   potvrdi,

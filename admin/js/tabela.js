@@ -141,7 +141,7 @@ function dnoHtml() {
     </div><span class="zb-mjera" data-mjera aria-hidden="true"></span></div>`;
 }
 
-export function napraviTabelu({ grid, wrap, pozadina, status, potvrdi, naAnalizu }) {
+export function napraviTabelu({ grid, wrap, zaglavlje, pozadina, status, potvrdi, naAnalizu }) {
   const combo = new Combo();
   const kalendar = new KalendarPolje();
   const meni = new FilterMeni();
@@ -244,6 +244,8 @@ export function napraviTabelu({ grid, wrap, pozadina, status, potvrdi, naAnalizu
   const tekst = (r, c) => (dug(c) ? c.prikaz(otvoreno(r)) : tekstCelije(r, c));
   const dioDuga = (r, c) => dug(c) && !r.novi && !!objasnjenje(r);
 
+  const siroko = window.matchMedia('(min-width: 1024px)');
+  siroko.addEventListener('change', () => { zbirovi(); if (Object.keys(filteri).length) postaviStatus(siroko.matches ? '' : 'Filter uključen'); });
   function zbirovi() {
     const sume = {};
     for (const c of KOLONE) if (c.zbir) sume[c.k] = 0;
@@ -259,9 +261,14 @@ export function napraviTabelu({ grid, wrap, pozadina, status, potvrdi, naAnalizu
       el.textContent = km(v);
       el.parentElement.title = `${kolona(k).naslov}, zbir prikazanih stavki: ${km(v)} KM`;
     }
+    // Dugmad za filter: na računaru u zaglavlju (blizu filtera, a dno ostaje samo za zbirove), na užem ekranu uz broj stavki.
+    const gore = siroko.matches;
+    const zaFilter = (klasa) => `<button type="button" class="${klasa}" data-analiza title="Analitika za ovo">Analitika<span class="zb-duze"> za ovo</span></button><button type="button" class="${klasa} ${klasa}-x" data-ponisti-sve title="Poništi filtere">Poništi<span class="zb-krace"> filtere</span></button>`;
+    zaglavlje.innerHTML = gore && filtrirano ? zaFilter('bar-btn') : '';
+    zaglavlje.hidden = !gore || !filtrirano;
     dno.querySelector('[data-zb-akcije]').innerHTML = `
       ${obrisani.length ? `<button type="button" class="zb-btn zb-btn-vrati" data-vrati title="Vrati zadnji obrisani red" aria-label="Vrati obrisano">${VRATI_IKONA}<span>Vrati<span class="zb-duze"> obrisano</span>${obrisani.length > 1 ? ` (${obrisani.length})` : ''}</span></button>` : ''}
-      ${filtrirano ? '<button type="button" class="zb-btn" data-analiza title="Analitika za ovo">Analitika<span class="zb-duze"> za ovo</span></button><button type="button" class="zb-btn zb-btn-x" data-ponisti-sve title="Poništi filtere">Poništi<span class="zb-krace"> filtere</span></button>' : ''}`;
+      ${!gore && filtrirano ? zaFilter('zb-btn') : ''}`;
     dno.classList.toggle('ima-obrisano', filtrirano && obrisani.length > 0); // na užem ekranu kraći natpisi
     izmjeri();
     uklopi();
@@ -306,7 +313,7 @@ export function napraviTabelu({ grid, wrap, pozadina, status, potvrdi, naAnalizu
   dno.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') istakni(e.target.closest('.zb-kol')); });
   dno.addEventListener('pointerleave', () => istakni(null));
 
-  dno.addEventListener('click', (e) => {
+  const naDugme = (e) => {
     if (e.target.closest('[data-ponisti-sve]')) {
       for (const k of Object.keys(filteri)) delete filteri[k];
       osvjeziFilterDugmad();
@@ -318,7 +325,9 @@ export function napraviTabelu({ grid, wrap, pozadina, status, potvrdi, naAnalizu
     } else if (e.target.closest('[data-vrati]')) {
       vratiObrisano();
     }
-  });
+  };
+  dno.addEventListener('click', naDugme);
+  zaglavlje.addEventListener('click', naDugme);
 
   /* ----- Crtanje vidljivih redova ----- */
 
@@ -816,7 +825,7 @@ export function napraviTabelu({ grid, wrap, pozadina, status, potvrdi, naAnalizu
         if (aktivan(f)) filteri[k] = f; else delete filteri[k];
         osvjeziFilterDugmad();
         primijeniFilter({ naDno: false });
-        postaviStatus(Object.keys(filteri).length ? 'Filter uključen' : '');
+        postaviStatus(Object.keys(filteri).length && !siroko.matches ? 'Filter uključen' : ''); // na računaru to govore dugmad u zaglavlju
       },
       onClose: () => b.classList.remove('is-open'),
     });

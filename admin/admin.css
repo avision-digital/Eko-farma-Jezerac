@@ -48,6 +48,19 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .bar-right .who { color: rgb(255 255 255 / .75); }
 .link-btn { min-height: 36px; padding: 4px 14px; border: 1.5px solid rgb(255 255 255 / .35); border-radius: 999px; background: none; color: var(--white); font-weight: 700; text-decoration: none; cursor: pointer; display: inline-flex; align-items: center; }
 .link-btn:hover { border-color: var(--orange); background: var(--orange); color: var(--ink); }
+/* Uključen filter u Finansijama: Analitika za ovo i Poništi filtere, lijevo od Admin i Odjava. */
+.bar-filter { display: flex; flex: none; gap: 8px; margin-left: auto; }
+.bar-filter[hidden], html:not(.u-tabeli) .bar-filter { display: none; }
+.bar-filter:not([hidden]) + .bar-right { margin-left: 0; }
+html:not(.u-tabeli) .bar-filter + .bar-right { margin-left: auto; }
+.bar-filter:not([hidden]) + .bar-right .status:empty { margin-right: -12px; }
+.bar-btn { display: inline-flex; align-items: center; min-height: 36px; padding: 4px 16px; border: 1.5px solid var(--orange); border-radius: 999px; background: var(--orange); color: var(--ink); font-size: .9rem; font-weight: 700; white-space: pre; cursor: pointer; }
+.bar-btn:hover { border-color: var(--white); background: var(--white); }
+.bar-btn-x { border-color: var(--white); background: var(--white); color: var(--error); }
+.bar-btn-x::before { content: ""; width: 10px; height: 10px; margin-right: 7px; background: currentColor; clip-path: polygon(15% 0, 50% 35%, 85% 0, 100% 15%, 65% 50%, 100% 85%, 85% 100%, 50% 65%, 15% 100%, 0 85%, 35% 50%, 0 15%); }
+.bar-btn-x:hover { border-color: var(--error); background: var(--error); color: var(--white); }
+@media (max-width: 1379px) { .u-tabeli .bar-filter:not([hidden]) + .bar-right .who { display: none; } }
+@media (max-width: 1139px) { .bar-btn :is(.zb-duze, .zb-krace) { display: none; } .bar-btn { padding: 4px 13px; } }
 .status { color: rgb(255 255 255 / .8); font-size: .85rem; white-space: nowrap; }
 .status.is-error { color: #ffc9b0; }
 
@@ -186,14 +199,14 @@ html.u-tabeli, html.u-tabeli body { height: 100%; overflow: hidden; overscroll-b
 .zb-strelica.zb-nije { justify-self: end; margin-right: 2px; }
 .zb-strelica.zb-iz2 { justify-self: start; margin-left: 12px; }
 .zb-mjera { position: fixed; top: 0; left: 0; visibility: hidden; letter-spacing: -.015em; font-size: 100px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; pointer-events: none; }
-@media (max-width: 1499px) { .g-foot .zb-duze { display: none; } .g-foot .zb-btn { padding: 0 12px; } }
+@media (max-width: 1279px) { .g-foot .zb-duze { display: none; } .g-foot .zb-btn { padding: 0 12px; } }
 .zb-akcije { display: contents; }
 .g-foot .zb-btn { height: 100%; }
-@media (max-width: 1279px) { .g-foot.ima-obrisano :is(.zb-btn-vrati > span, .zb-krace) { display: none; } }
-@media (max-width: 1119px) { .g-foot .zb-krace { display: none; } .g-foot.ima-obrisano .zb-btn { padding: 0 9px; } }
+@media (max-width: 1023px) { .g-foot :is(.zb-krace, .zb-duze), .g-foot.ima-obrisano .zb-btn-vrati > span { display: none; } .g-foot.ima-obrisano .zb-btn { padding: 0 9px; } }
+@media (min-width: 1024px) { .g-foot .zb-stavki { flex: none; min-width: 112px; } }
 /* Kalkulator je prvi i uvijek vidljiv: kad se tabela pomjera u stranu, kartice prolaze iza njega. */
 .zb-kalk-mjesto { position: sticky; left: 0; z-index: 2; display: flex; grid-row: 1; grid-column: 1 / -1; justify-self: start; padding: 14px var(--raz) 10px; background: var(--mint); }
-.zb-kalk-mjesto::after { content: ""; position: absolute; top: 0; bottom: 0; left: 100%; width: 40px; background: linear-gradient(to right, var(--mint), rgb(224 233 207 / 0)); opacity: 0; pointer-events: none; transition: opacity var(--hover-brzi); }
+.zb-kalk-mjesto::after { content: ""; position: absolute; top: 0; bottom: 0; left: 100%; width: 18px; background: linear-gradient(to right, var(--mint), rgb(224 233 207 / 0)); opacity: 0; pointer-events: none; transition: opacity var(--hover-brzi); }
 .g-foot.je-pomjeren .zb-kalk-mjesto::after { opacity: 1; } /* kartice su otišle iza kalkulatora */
 .zb-kalk { display: flex; align-items: center; justify-content: center; gap: 8px; width: var(--kalk); padding: 0; border: 1.5px solid rgb(28 71 39 / .38); border-radius: 11px; background: var(--mint); color: var(--forest); font-size: .9rem; font-weight: 700; cursor: pointer; }
 .zb-kalk svg { flex: none; }
