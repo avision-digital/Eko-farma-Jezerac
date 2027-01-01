@@ -193,7 +193,7 @@ html.u-tabeli, html.u-tabeli body { height: 100%; overflow: hidden; overscroll-b
 @media (max-width: 1119px) { .g-foot .zb-krace { display: none; } .g-foot.ima-obrisano .zb-btn { padding: 0 9px; } }
 /* Kalkulator je prvi i uvijek vidljiv: kad se tabela pomjera u stranu, kartice prolaze iza njega. */
 .zb-kalk-mjesto { position: sticky; left: 0; z-index: 2; display: flex; grid-row: 1; grid-column: 1 / -1; justify-self: start; padding: 14px var(--raz) 10px; background: var(--mint); }
-.zb-kalk-mjesto::after { content: ""; position: absolute; top: 0; bottom: 0; left: 100%; width: 28px; background: linear-gradient(to right, rgb(174 201 125 / .6), rgb(174 201 125 / 0) 20px), linear-gradient(to right, var(--mint), rgb(224 233 207 / 0)); opacity: 0; pointer-events: none; transition: opacity var(--hover-brzi); }
+.zb-kalk-mjesto::after { content: ""; position: absolute; top: 0; bottom: 0; left: 100%; width: 40px; background: linear-gradient(to right, var(--mint), rgb(224 233 207 / 0)); opacity: 0; pointer-events: none; transition: opacity var(--hover-brzi); }
 .g-foot.je-pomjeren .zb-kalk-mjesto::after { opacity: 1; } /* kartice su otišle iza kalkulatora */
 .zb-kalk { display: flex; align-items: center; justify-content: center; gap: 8px; width: var(--kalk); padding: 0; border: 1.5px solid rgb(28 71 39 / .38); border-radius: 11px; background: var(--mint); color: var(--forest); font-size: .9rem; font-weight: 700; cursor: pointer; }
 .zb-kalk svg { flex: none; }
